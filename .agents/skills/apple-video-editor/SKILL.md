@@ -231,3 +231,7 @@ npx hyperframes snapshot [DIR] --at 3.5,7,13   # look at real frames before clai
 - Every value must be a pure function of time: renders seek the paused timeline in any order. Use `fromTo` with explicit start values where tweens on the same property meet; never let two tweens write one property at the same time.
 - Never claim done without frame evidence or a render. Do not use symlinked source files inside a project (the bundler reads them as empty); `scripts/sync-share.mjs` copies real files.
 - Preview: `npx hyperframes preview --background`, stop with `--stop`. Library: `npm run library`, open `http://localhost:4173/library/`.
+
+
+## Note: punch words on long videos
+`npm run polish -- ... --punch auto|dense|strict`: `auto` (default) highlights one word in nearly every cue for transcripts up to 3 minutes (reels) but only numbers, glossary terms and real emphasis words beyond. Put the owner's key terms in `inputs/glossary.json` (`terms`, `punch`) so long videos highlight the right words. Always run the polish on a real transcript and read the report: a word stretched over silence used to collapse all cues to one word each (fixed in 0.8.2).

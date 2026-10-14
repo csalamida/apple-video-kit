@@ -15,6 +15,8 @@
 //                remove: they are also dropped from the captions. keep: ignore fillers (no marks, empty cut list).
 //                Repeated words, stutters and false starts are always collapsed in the captions.
 //   --lang       en (default via auto), tl = Tagalog / Taglish (its fillers are flag-only). auto guesses from the words.
+//   --punch      auto (default): dense for transcripts up to 3 minutes (every cue gets one highlighted word), strict beyond (only numbers, glossary terms, glossary punch words, emphasis words).
+//                dense | strict force one or the other.
 //   --numbers    spoken numbers to digits ("twenty percent" -> "20%", "three hundred dollars" -> "$300"). Conservative.
 //   --out        output prefix; default = the input path without its extension (inputs/capcut -> inputs/capcut.polished.srt ...)
 //
@@ -85,6 +87,7 @@ function parseArgs(argv) {
     else if (a === '--lang') o.lang = next();
     else if (a === '--out') o.out = next();
     else if (a === '--numbers') o.numbers = true;
+    else if (a === '--punch') o.punch = next();
     else if (a === '-h' || a === '--help') { console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\nimport ')[0].replace(/^#!.*\n/, '').replace(/^\/\/ ?/gm, '')); process.exit(0); }
     else if (a.startsWith('--')) fail('unknown option ' + a);
     else if (!o.input) o.input = a;
@@ -92,6 +95,7 @@ function parseArgs(argv) {
   }
   if (!o.input) fail('usage: node scripts/polish.mjs <transcript.srt|.vtt|.txt> [--glossary g.json] [--audio <file>] [--mode caption|karaoke] [--fillers keep|flag|remove] [--lang en|tl|auto] [--numbers] [--out <prefix>]');
   if (!['caption', 'karaoke'].includes(o.mode)) fail('--mode must be caption or karaoke');
+  if (o.punch && !['auto', 'dense', 'strict'].includes(o.punch)) fail('--punch must be auto, dense or strict');
   if (!['keep', 'flag', 'remove'].includes(o.fillers)) fail('--fillers must be keep, flag or remove');
   if (!['en', 'tl', 'auto'].includes(o.lang)) fail('--lang must be en, tl or auto');
   return o;
@@ -602,7 +606,7 @@ function layoutLines(words, width) {
 function captionCues(W) {
   const W_ = 42, cost = (a, b) => {
     const seg = W.slice(a, b), dur = seg[seg.length - 1].end - seg[0].start;
-    if (dur > 6.0) return null;
+    if (dur > 6.0 && b - a > 1) return null;   // a lone word is always placeable, however long it is
     const lines = layoutLines(seg, W_);
     if (!lines) return null;
     const chars = joinText(seg).length;
@@ -610,7 +614,7 @@ function captionCues(W) {
     if (lines.length === 2 && W.slice(a, b).length - 1 > 0 && lines[1].split(' ').length === 1 && lines[1].length < 7) c += 6;
     return c + breakQuality(W, b);
   };
-  const segs = segment(W, 0.8, cost) || segment(W, 0.8, cost, true) || W.map((_, i) => [i, i + 1]);
+  const segs = segment(W, 0.8, cost) || segment(W, 0.8, cost, true) || (console.warn('polish: WARNING the cue chunker found no valid grouping; falling back to ONE WORD PER CUE for the whole transcript'), W.map((_, i) => [i, i + 1]));
   const cues = segs.map(([a, b]) => ({ words: W.slice(a, b), start: W[a].start, end: W[b - 1].end, lines: layoutLines(W.slice(a, b), W_) || [joinText(W.slice(a, b))] }));
   // timing: abut when the gap is small, hold a little, at least 1 s where the next cue allows, at most 6 s
   cues.forEach((c, i) => {
@@ -629,7 +633,7 @@ function phraseCues(W, p) {
   const n = W.length;
   const cost = (a, b) => {
     const seg = W.slice(a, b), nw = b - a, chars = joinText(seg).length, dur = seg[nw - 1].end - seg[0].start;
-    if (nw > p.maxWords || chars > p.maxChars || dur > p.maxDur) return null;
+    if (nw > p.maxWords || chars > p.maxChars || (dur > p.maxDur && nw > 1)) return null;
     const isolated = (a === 0 || gapOf(W[a - 1], W[a]) > p.hardGap) && (b === n || gapOf(W[b - 1], W[b]) > p.hardGap);
     let c = 3 + Math.pow(nw - p.target, 2) * 0.8;
     if (nw === 1 && b !== n && !isolated) c += 9;
@@ -637,7 +641,7 @@ function phraseCues(W, p) {
     if (dur < p.minDur && !(b < n && gapOf(W[b - 1], W[b]) >= p.minDur - dur)) c += 6;      // too short and no room to hold it
     return c + breakQuality(W, b);
   };
-  const segs = segment(W, p.hardGap, cost) || segment(W, p.hardGap, cost, true) || W.map((_, i) => [i, i + 1]);
+  const segs = segment(W, p.hardGap, cost) || segment(W, p.hardGap, cost, true) || (console.warn('polish: WARNING the cue chunker found no valid grouping; falling back to ONE WORD PER CUE for the whole transcript'), W.map((_, i) => [i, i + 1]));
   const cues = segs.map(([a, b]) => ({ words: W.slice(a, b), start: W[a].start, end: W[b - 1].end }));
   cues.forEach((c, i) => {
     const nx = cues[i + 1], limit = nx ? nx.start : Infinity;
@@ -653,7 +657,8 @@ const KINETIC = { maxWords: 5, maxChars: 30, maxDur: 3.2, hardGap: 0.5, target: 
 const KARAOKE = { maxWords: 4, maxChars: 30, maxDur: 2.5, hardGap: 0.35, target: 3, hold: 0, minDur: 0.35 };
 
 // ---------------------------------------------------------------- punch words
-function punchText(cue, gl, lang) {
+// minScore: 0 = dense (every cue gets its longest content word: right for a 15 s reel), 7 = strict (only numbers, glossary terms, glossary punch words and real emphasis words)
+function punchText(cue, gl, lang, minScore = 0) {
   const emph = new Set(EMPHASIS[lang === 'tl' ? 'tl' : 'en']), punch = new Set(gl.punch.map(keyOf));
   const words = cue.words, units = [];
   for (let i = 0; i < words.length;) {
@@ -676,7 +681,7 @@ function punchText(cue, gl, lang) {
   });
   const max = Math.min(3, Math.max(1, Math.floor(words.length / 4)));
   const pick = [];
-  for (const u of units.filter((x) => x.s > 0).sort((a, b) => b.s - a.s)) {
+  for (const u of units.filter((x) => x.s > 0 && x.s >= minScore).sort((a, b) => b.s - a.s)) {
     if (pick.length >= max) break;
     if (units.some((v) => pick.includes(v.i) && (v.j + 1 === u.i || u.j + 1 === v.i))) continue;       // never two neighbours
     pick.push(u.i);
@@ -787,13 +792,19 @@ function main() {
     w.glue = !!(nx && ((w.termId && w.termId === nx.termId) || (/^[$€£₱]?\d[\d,.]*%?$/.test(w.core) && UNIT_WORDS.has(nx.key) && !isTerminal(w.trail))));
   });
 
+  // a word stretched across silence (the last word of a talk before the applause was 6.08 s) must not break the chunker: cap it
+  const MAX_WORD = 2.5; let capped = 0;
+  kept.forEach((w) => { if (w.end - w.start > MAX_WORD) { w.end = w.start + MAX_WORD; capped++; } });
+  if (capped) console.log(`polish: ${capped} word(s) lasted longer than ${MAX_WORD} s (stretched over silence); capped`);
+  const spanSec = kept[kept.length - 1].end - kept[0].start;
+  const punchMode = o.punch || 'auto', minPunch = punchMode === 'strict' || (punchMode === 'auto' && spanSec > 180) ? 7 : 0;   // auto: a long video highlights rarely, a short one densely
   const caps = o.mode === 'karaoke' ? phraseCues(kept, KARAOKE) : captionCues(kept);
   const kin = o.mode === 'karaoke' ? caps : phraseCues(kept, KINETIC);
   const srt = formatSrt(caps.map((c) => ({ start: c.start, end: c.end, text: c.lines ? c.lines.join('\n') : joinText(c.words) })));
   // `times`: the start of every word (absolute seconds). A kinetic-subtitle host with mode "cumulative" lands each word on its time,
   // so the caption builds as it is spoken. Written only when the text still has one token per word; `timing` says how good the times are.
   const cuesJson = kin.map((c) => {
-    const text = punchText(c, gl, lang), row = { start: r3(c.start), end: r3(c.end), text };
+    const text = punchText(c, gl, lang, minPunch), row = { start: r3(c.start), end: r3(c.end), text };
     if (text.replace(/\*/g, '').split(/\s+/).filter(Boolean).length === c.words.length) {
       row.times = c.words.map((w) => r3(w.start));
       row.timing = c.words.every((w) => w.source === 'aligned') ? 'aligned' : 'interpolated';

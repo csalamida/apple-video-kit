@@ -7,6 +7,12 @@ Found by updating a real v0.5.0 project to 0.8.0.
 - `update` now creates the short-form reel project when an older project does not have one. Before, it added the `short:check` command but not the project it checks, so `npm run check:all` crashed. A project that already has the folder is never touched.
 - `check:privacy` no longer fails in an updated project: it compared the project's `.gitignore` to the kit's template, which never match once your own rules are added. The comparison now runs only in the kit source (and still fails on drift there).
 
+## 0.8.2
+Found by running the kit on a real 17 minute talk (CC BY, 2,371 words) instead of synthetic transcripts.
+- `polish`: one word stretched over silence (the last word before applause lasted 6.08 s) made the cue chunker find no valid grouping, so **every cue became a single word**. Word durations are capped at 2.5 s before chunking, a lone word is always placeable, and the one-word fallback now prints a loud warning. The same talk now gives 353 caption cues and 692 kinetic cues (median 3 words, none over 3.1 s).
+- `polish --punch auto|dense|strict`: 91% of cues carried a highlighted word because any content word of 4 or more letters scored. `auto` (default) keeps that dense behaviour for transcripts up to 3 minutes (reels) and highlights only numbers, glossary terms, glossary punch words and emphasis words beyond (3% of cues on the same talk).
+- `npm run test:polish` (part of `check:all`): both bugs as a regression test; it fails on 0.8.1.
+
 ## 0.8.0
 - `npm run sfx`: a sound-effects track synthesized from the page's cues (deterministic, no stock audio), panned to the side each block sits on.
 - `npm run qa`: end-hold check. A reel that ends on a still for over 1.5 s warns; a landscape video warns past 20 s (a YouTube end screen needs at most 20 s).
