@@ -64,6 +64,13 @@ export const RULES = [
     vars: () => ({ mode: 'outro', eyebrow: 'Thanks for watching', title: 'TODO next video title', cta: 'TODO call to action' })
   },
   {
+    id: 'end-screen', priority: 92, kind: 'template', suggest: 'end-screen',
+    when: (cue, ctx) => cue.start >= ctx.total - 20,   // YouTube end screens live in the last 5-20 s
+    match: /\b(see you|next (?:video|one|time)|thanks? (?:you )?for watching|that's (?:it|all) for|subscribe|watch (?:this|that) (?:one )?next)\b/i,
+    why: 'Final seconds: an end screen with frames for the YouTube end-screen elements (place them in YouTube Studio).',
+    vars: () => ({ eyebrow: 'Keep watching', title: 'Your *next step*' })
+  },
+  {
     id: 'outro-cam', priority: 90, kind: 'camera', suggest: 'cam-full', when: outro,
     match: /\b(see you|next (?:video|one|time)|thanks? (?:you )?for watching|that's (?:it|all) for|subscribe|to recap|in summary)\b/i,
     why: 'Wrap-up goes back to the face: full frame, eye contact.',
@@ -167,6 +174,27 @@ export const RULES = [
     vars: (cue, m) => metricVars(m[1], cue.text)
   },
   {
+    id: 'trend-chart', priority: 68, kind: 'template', suggest: 'chart',
+    // "went from 12 to 49", "grew from $8K to $24K", "dropped from 2 hours to 38 seconds"
+    match: /\b(?:went|grew|jumped|climbed|rose|dropped|fell|increased|decreased|up|down|cut it|moved)\s+from\s+(\$?\s?\d[\d,]*(?:\.\d+)?\s?(?:k|m|%|percent|x|seconds?|minutes?|hours?|days?)?)\s+(?:to|up to|down to)\s+(\$?\s?\d[\d,]*(?:\.\d+)?\s?(?:k\b|m\b|million|thousand|%|percent|x\b|times|seconds?|minutes?|hours?|days?|users|customers|leads|clients|orders|visitors)?)/i,
+    why: 'A change between two numbers: a two-bar chart shows the size of the jump better than either number alone.',
+    vars: (cue, m) => chartVars(m[1], m[2], cue.text)
+  },
+  {
+    id: 'cite-source', priority: 62, kind: 'template', suggest: 'doc-highlight',
+    match: /\b(according to|a (?:recent |new )?(?:study|survey|report|paper)(?: from [\w ]+?)? (?:found|shows|showed|says|said)|research (?:shows|says|found)|(?:this|the|that) (?:article|headline|post|tweet|thread|review) (?:says|said|reads)|(?:someone|(?:a|one|my|our) (?:client|customer|follower|reader|viewer)|he|she|they) (?:posted|tweeted|wrote|commented))\b/i,
+    why: 'Speaker cites proof: show the source with the key line highlighted (retype the real text; mark it with *stars*).',
+    vars: (cue, m) => /posted|tweeted|wrote|commented|post|tweet|thread/i.test(m[1])
+      ? { kind: 'post', name: 'TODO name', handle: 'TODO @handle', body: 'TODO the exact post text, with the key words in *stars*' }
+      : { kind: 'article', source: 'TODO source', headline: 'TODO headline', body: 'TODO the exact sentence, with the key words in *stars*' }
+  },
+  {
+    id: 'process-steps', priority: 58, kind: 'template', suggest: 'step-timeline',
+    match: /\b(here's (?:the|my|our) (?:process|system|framework|playbook)|step by step|the (?:process|framework|system) (?:is|has|looks like|goes)|it works in (?:two|three|four|five|\d) steps)\b/i,
+    why: 'A process in order: a step timeline under the speaker shows where they are in it (set marks to when each step is said).',
+    vars: () => ({ steps: ['TODO step 1', 'TODO step 2', 'TODO step 3'] })
+  },
+  {
     id: 'before-after', priority: 60, kind: 'template', suggest: 'before-after',
     match: /\b(before and after|before,|after we|used to|instead of|compared? (?:to|with)|versus|vs\.?|the old way|the new way)\b/i,
     why: 'A comparison: show both states side by side, not one after the other.',
@@ -262,7 +290,7 @@ function metricVars(raw, text) {
   const s = raw.toLowerCase();
   let to = Number(s.replace(/[^\d.]/g, '')) || 0, prefix = '', suffix = '', decimals = /\.\d/.test(s) ? 1 : 0;
   if (s.includes('$')) prefix = '$';
-  if (/\bk\b|thousand/.test(s)) suffix = 'K'; else if (/\bm\b|million/.test(s)) suffix = 'M'; else if (/billion/.test(s)) suffix = 'B';
+  if (/(?:\d|\b)k\b|thousand/.test(s)) suffix = 'K'; else if (/(?:\d|\b)m\b|million/.test(s)) suffix = 'M'; else if (/billion/.test(s)) suffix = 'B';
   if (/%|percent/.test(s)) suffix = '%';
   else if (/\bx\b|times/.test(s)) suffix = 'x';
   else if (/second/.test(s)) suffix = 's';
@@ -272,6 +300,20 @@ function metricVars(raw, text) {
   else if (!prefix) suffix = ' ' + s.replace(/[\d.,\s]/g, '');
   const label = /up|increase|grew|more|extra|faster/i.test(text) ? 'Increase' : /down|less|fewer|saved|cut/i.test(text) ? 'Saved' : 'TODO label';
   return { label, from: 0, to, prefix, suffix, decimals };
+}
+
+// "from 2 hours to 38 seconds": two bars on one scale, so both values are converted to the second one's unit when they differ in time units
+function chartVars(a, b, text) {
+  const A = metricVars(a, text), B = metricVars(b, text);
+  const SEC = { s: 1, ' min': 60, ' h': 3600, ' days': 86400 };
+  let va = A.to, vb = B.to, suffix = B.suffix || A.suffix, prefix = B.prefix || A.prefix;
+  if (SEC[A.suffix] && SEC[B.suffix] && A.suffix !== B.suffix) va = Number((A.to * SEC[A.suffix] / SEC[B.suffix]).toFixed(2));
+  else if (!B.suffix.trim() && A.suffix) suffix = A.suffix;
+  if (suffix.trim() === '') suffix = '';
+  return {
+    eyebrow: 'TODO what is measured', title: `From ${clean(a)} to *${clean(b)}*`, prefix, suffix, decimals: Math.max(A.decimals, B.decimals, va % 1 || vb % 1 ? 1 : 0),
+    data: [{ label: 'Before', value: va }, { label: 'After', value: vb }], highlight: 1, width: 480
+  };
 }
 
 export default RULES;

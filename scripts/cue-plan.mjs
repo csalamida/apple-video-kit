@@ -23,7 +23,7 @@ const SAME_GAP = 4;        // s between two of the same suggestion
 const SCREEN_GAP = 2;      // s between two screen moves (zoom / callout / focus)
 const CAMERA_GAP = 3;      // s between two camera moves
 const PERSISTENT = new Set(['chapter-pill']);   // mounted once for the whole video; does not count as a new graphic
-const Z = { 'title-card': 70, transition: 80, 'kinetic-subtitle': 75, 'chapter-pill': 60, 'lower-third': 55, 'link-chip': 50, keys: 50, 'fast-forward': 50 };
+const Z = { 'end-screen': 105, 'title-card': 70, transition: 80, 'kinetic-subtitle': 75, 'chapter-pill': 60, 'lower-third': 55, 'link-chip': 50, keys: 50, 'fast-forward': 50 };
 
 function fail(msg) { console.error('cue-plan: ' + msg); process.exit(1); }
 
@@ -139,16 +139,28 @@ function enrich(kept, total) {
     if (c.rule.id === 'intro-title') dur = 3;
     if (c.rule.suggest === 'app-window') dur = 4;          // a window needs time to be read
     if (c.rule.id === 'outro-title') dur = Math.max(2.4, total - c.t);
+    if (c.rule.suggest === 'chart') dur = 4.5;               // bars or a line need time to draw, then a readable hold
+    if (c.rule.suggest === 'doc-highlight') dur = 5;         // read the source, then the highlight sweep
+    if (c.rule.suggest === 'end-screen') {   // YouTube end screens: the last 5-20 s, ending with the video
+      c.t = r1(Math.max(0, Math.min(c.t, total - 5)));
+      c.vars.at = c.t;
+      dur = Math.min(20, total - c.t);
+    }
     if (c.rule.kind === 'transition') {
       dur = 1.8;
       const step = steps.find((s) => Math.abs(s.t - c.t) < 3);   // name the chapter after the step it opens
       if (step) Object.assign(c.vars, { eyebrow: 'Step ' + String(steps.indexOf(step) + 1).padStart(2, '0'), title: step.vars.label });
     }
-    if (next) dur = Math.min(dur, Math.max(2, next.t - c.t - 0.15));
+    if (next && c.rule.suggest !== 'end-screen') dur = Math.min(dur, Math.max(2, next.t - c.t - 0.15));
     c.dur = r1(dur);
     if (c.rule.suggest === 'checklist') {
       const items = listItems(c.cue.text);
       c.vars.items = items.length >= 2 ? items : steps.map((s) => s.vars.label);
+    }
+    if (c.rule.suggest === 'step-timeline') {
+      const items = listItems(c.cue.text);
+      if (items.length >= 2) c.vars.steps = items.slice(0, 5);
+      else if (steps.length >= 2) c.vars.steps = steps.slice(0, 5).map((s) => s.vars.label);
     }
   });
   kept.filter((c) => !c.dur).forEach((c) => { c.dur = r1(Math.max(1.5, Math.min(4, c.cue.end - c.t + 0.4))); });

@@ -2,6 +2,26 @@
 
 Update an existing project with `npx github:csalamida/apple-video-kit update` (add `--dry-run` to preview).
 
+## 0.9.0
+Four new templates (27 in all), each with a library page, a face-safety footprint and a cue rule, so `npm run plan` suggests them from the transcript.
+- `chart`: bar or line chart on glass that draws itself while every value counts up; one point in the accent. Cue: "went from X to Y", "grew from $8K to $24K" (two bars, time units converted to one scale).
+- `doc-highlight`: an article on a light page or a social post on glass, with a highlighter sweep over the words in `*stars*` and a slow push-in. Cue: "according to", "a study found", "a client posted".
+- `step-timeline`: numbered steps under the speaker, a blue line runs to each step as it lights up (`marks` = when each is said). Cue: "here's the process", "step by step".
+- `end-screen`: the last 5-20 s, blurred background, title and 16:9 frames plus a subscribe circle where YouTube Studio's end-screen elements go. The plan starts it so it ends with the video. It mounts at z-index 105: above captions, the chapter pill and a camera window raised to the front, below transitions. The frames and subscribe circle sit high enough to clear the caption band.
+- `tokens.css`: paper tokens (`--paper`, `--paper-text`, `--mark`, `--mark-on-glass`) for documents shown as proof.
+- `plan`: "$8K" now keeps its K (the suffix test needed a word boundary that never exists between a digit and a letter; it affected `metric-counter` too).
+- `step-timeline`: steps that have not lit up yet now pass WCAG AA (their small label was 2.5:1).
+- `doc-highlight`: `height: 0` (default) fits the card to its text, up to 560 px; the bottom fade only appears when the text overflows.
+
+**Every template is now checked.** 14 of the 27 templates were never mounted in a demo page, so `check:all` never ran lint, layout, motion or contrast on them.
+- `npm run check:templates` (part of `check:all`): mounts every template no demo page uses, with its library defaults, on the talking-head demo, and runs the face-clear check and `hyperframes check --strict` while each one is settled. A new template is covered automatically.
+- What it found, now fixed:
+  - `place()` ignored `safe: true` for a centred card, so it sat on the head. A centred card that would cover the head now moves to the roomier side and narrows to fit (`before-after`, `keys`).
+  - `media-panel`: new `safe` (default true). The strip stops short of the head, or uses the other edge when that has more room. Shared with the face check through `T.edgePanel`, so the check measures what renders.
+  - `pointer`: the default target was the middle of the face; it is now beside the speaker (1460, 420).
+  - iMessage: the sent-bubble blue is one step deeper (`#0a6fd6`, white text 5.0:1 instead of 4.0:1); timestamp, "Delivered" and the composer placeholder are lighter. Applies wherever the chat thread is used.
+  - `notification-stack`: the app letter no longer sits under the corner badge.
+
 ## 0.8.1
 Found by updating a real v0.5.0 project to 0.8.0.
 - `update` now creates the short-form reel project when an older project does not have one. Before, it added the `short:check` command but not the project it checks, so `npm run check:all` crashed. A project that already has the folder is never touched.

@@ -36,6 +36,10 @@ const FOOT = {
   'before-after': (v) => ({ w: v.width, h: Math.round((v.width - 20) / v.aspect + 20) }),
   'link-chip': (v) => ({ w: 420 * v.scale, h: 70 * v.scale }),
   'fast-forward': (v) => ({ w: 300 * v.scale, h: 60 * v.scale }),
+  'chart': (v) => ({ w: v.width, h: v.height }),
+  'doc-highlight': (v) => ({ w: v.width, h: v.height > 0 ? v.height : (v.kind === 'post' ? 400 : 560) }),   // height 0 fits the text: measure the tallest it can grow to
+  'step-timeline': (v) => ({ w: v.width, h: ((v.eyebrow ? 180 : 150) * v.scale) }),
+  'end-screen': () => null,     // full-frame closing screen on purpose
   'progress-bar': () => null,   // a thin strip on an edge
   'title-behind': () => null,   // sits BEHIND the speaker on purpose (z-index 30 under the cutout)
   'title-card': (v) => v.mode === 'outro' ? ({ w: v.width, h: 475 * v.scale }) : null,   // intro is a full-frame scrim on purpose
@@ -47,7 +51,7 @@ const ABS = {
   pointer: (v) => v.kind === 'ring' ? { x0: v.x - v.size / 2, y0: v.y - v.size / 2, x1: v.x + v.size / 2, y1: v.y + v.size / 2 }
     : { x0: v.x - v.size * 0.28, y0: v.from === 'up' ? v.y - v.size : v.y, x1: v.x + v.size * 0.28, y1: v.from === 'up' ? v.y : v.y + v.size },   // the arrow body (a left/right arrow is measured as a vertical one: close enough for a clearance check)
   sticker: (v) => ({ x0: v.x - 150 * v.scale, y0: v.y - 40 * v.scale, x1: v.x + 150 * v.scale, y1: v.y + 40 * v.scale }),
-  'media-panel': (v) => { const h = v.height > 0 ? v.height : Math.round(T.H * 0.42); return v.edge === 'bottom' ? { x0: 0, y0: T.H - h, x1: T.W, y1: T.H } : { x0: 0, y0: 0, x1: T.W, y1: h }; }
+  'media-panel': (v, h) => { const p = T.edgePanel({ start: h.start, dur: h.dur, edge: v.edge, height: v.height, safe: v.safe }); return { x0: 0, y0: p.top, x1: T.W, y1: p.top + p.height }; }
 };
 // Chrome that is allowed to sit near the head but is reported (warn only)
 const LAND_CHROME = {
@@ -89,7 +93,7 @@ for (const h of templateHosts(file)) {
     continue;
   }
   if (ABS[h.template]) {
-    const r = ABS[h.template](v);
+    const r = ABS[h.template](v, h);
     let worst = 0, at = 0, hit = '';
     for (let t = t0; t <= t1 + 1e-6; t += 0.1) {
       for (const f of T.keepClearBoxes(t)) {

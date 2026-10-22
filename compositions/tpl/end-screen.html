@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en" data-composition-variables='[
+  {"id":"at","type":"number","label":"Start (s, absolute)","default":0},
+  {"id":"dur","type":"number","label":"Duration (s, YouTube allows 5-20)","default":12},
+  {"id":"layout","type":"string","label":"Layout (two | one)","default":"two"},
+  {"id":"eyebrow","type":"string","label":"Eyebrow","default":"Keep watching"},
+  {"id":"title","type":"string","label":"Title - wrap accent words in *stars*","default":"Your *next step*"},
+  {"id":"slots","type":"string","label":"Video slots (JSON list of {label, src})","default":"[{\"label\":\"Latest video\",\"src\":\"\"},{\"label\":\"Best for you\",\"src\":\"\"}]"},
+  {"id":"subscribe","type":"boolean","label":"Subscribe circle","default":true},
+  {"id":"subscribeLabel","type":"string","label":"Subscribe label","default":"Subscribe"},
+  {"id":"scrim","type":"number","label":"Background darkness (0-1)","default":0.6},
+  {"id":"scale","type":"number","label":"Text scale","default":1}
+]'>
+  <head>
+    <meta charset="utf-8">
+    <link rel="stylesheet" href="components/tokens.css">
+    <link rel="stylesheet" href="components/apple-glass.css">
+    <link rel="stylesheet" href="components/glass-components.css">
+    <link rel="stylesheet" href="components/tpl-base.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="components/glass-components.js"></script>
+    <script src="components/camera.js"></script>
+    <script src="inputs/face-track.js"></script>
+    <script src="components/canvas.js"></script>
+    <script src="components/tpl-runtime.js"></script>
+    <script src="components/tpl-parts.js"></script>
+    <style>
+      #es-scrim { position: absolute; inset: 0; opacity: 0; -webkit-backdrop-filter: blur(30px) saturate(140%); backdrop-filter: blur(30px) saturate(140%); }
+      #es-head { position: absolute; left: 0; right: 0; text-align: center; opacity: 0; }
+      .eb { font-size: calc(18px*var(--s)); font-weight: 600; letter-spacing: var(--track-label); text-transform: uppercase; color: var(--accent-text); margin-bottom: calc(12px*var(--s)); }
+      .tt { font-size: calc(58px*var(--s)); font-weight: 700; line-height: 1.06; letter-spacing: -0.03em; }
+      .tt .kw { color: var(--accent-text); }
+      /* a frame where YouTube's own end-screen element will sit: it must read as intended even before YouTube draws on it */
+      .slot { position: absolute; border-radius: 22px; corner-shape: var(--corner); overflow: hidden; opacity: 0;
+              background: radial-gradient(120% 90% at 78% 12%, rgba(41,151,255,.30) 0%, rgba(41,151,255,0) 55%), linear-gradient(150deg, #20283a 0%, #11141c 60%, #0b0d12 100%);
+              box-shadow: inset 0 1px 0 rgba(255,255,255,.25), inset 0 0 0 1px rgba(255,255,255,.14), 0 30px 70px -18px rgba(0,0,0,.7); }
+      .slot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+      .play { position: absolute; left: 50%; top: 50%; width: calc(84px*var(--s)); height: calc(84px*var(--s)); margin: calc(-42px*var(--s)) 0 0 calc(-42px*var(--s)); border-radius: 50%;
+              display: flex; align-items: center; justify-content: center; color: #fff; background: rgba(255,255,255,.18);
+              -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); box-shadow: inset 0 1px 0 rgba(255,255,255,.5), inset 0 0 0 0.5px rgba(255,255,255,.3), 0 8px 24px rgba(0,0,0,.35); }
+      .play svg { margin-left: 5px; }
+      .sl { position: absolute; left: 0; right: 0; text-align: center; font-size: calc(20px*var(--s)); font-weight: 600; letter-spacing: var(--track-title); color: var(--label-secondary); opacity: 0; }
+      .sub { position: absolute; border-radius: 50%; opacity: 0; display: flex; align-items: center; justify-content: center; color: #fff;
+             background: linear-gradient(160deg, var(--accent), var(--accent-deep)); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 0 0 8px var(--accent-subtle), 0 20px 50px var(--accent-glow); }
+      .ring { position: absolute; border-radius: 50%; border: 2px solid var(--accent); opacity: 0; }
+    </style>
+  </head>
+  <body>
+    <div id="root" class="clip" data-composition-id="end-screen" data-width="1920" data-height="1080" data-start="0" data-duration="600">
+      <div id="es-scrim"></div>
+      <div id="es-head"></div>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      (function () {
+        var T = __hfTpl, P = __hfParts, E = __hfGlass.ease, esc = P.esc, W = T.W, H = T.H;
+        var V = T.vars({at:0,dur:12,layout:"two",eyebrow:"Keep watching",title:"Your *next step*",slots:"[]",subscribe:true,subscribeLabel:"Subscribe",scrim:0.6,scale:1}, window.__hyperframes);
+        var slots = T.json(V.slots, []); if (!Array.isArray(slots)) slots = [];
+        var one = V.layout === "one", root = document.getElementById("root"), s = V.scale;
+        // a full-frame takeover: sit above captions, the chapter pill and a camera window raised to the front (z 100),
+        // below transitions (z 110), so nothing from the edit draws over the slots YouTube will fill
+        var host = root.parentElement && root.parentElement.closest ? root.parentElement.closest(".subcomp-host, [data-composition-src]") : null;
+        if (host) host.style.zIndex = "105";
+        root.style.setProperty("--s", s);
+        var scrim = document.getElementById("es-scrim"); scrim.style.background = "rgba(8,8,12," + V.scrim + ")";
+        var head = document.getElementById("es-head");
+        head.innerHTML = (V.eyebrow ? '<div class="eb">' + esc(V.eyebrow) + '</div>' : '') + '<div class="tt">' + esc(V.title).replace(/\*([^*]+)\*/g, '<span class="kw">$1</span>') + '</div>';
+
+        // geometry on the 1920x1080 frame: slots are 16:9, the subscribe circle sits beside (one) or under (two) them
+        var boxes = [], sub = null;
+        if (one) {
+          var w1 = 880, h1 = Math.round(w1 * 9 / 16), x1 = Math.round(W / 2 - (w1 + 90 + 200) / 2), y1 = Math.round(H * 0.28);
+          boxes.push({ x: x1, y: y1, w: w1, h: h1 });
+          if (V.subscribe) sub = { cx: x1 + w1 + 90 + 100, cy: y1 + h1 / 2, d: 200 };
+          head.style.top = Math.round(H * 0.11) + "px";
+        } else {
+          var w = 620, h = Math.round(w * 9 / 16), gap = 64, x0 = Math.round(W / 2 - (2 * w + gap) / 2), y0 = Math.round(H * 0.27);
+          boxes.push({ x: x0, y: y0, w: w, h: h }, { x: x0 + w + gap, y: y0, w: w, h: h });
+          if (V.subscribe) sub = { cx: W / 2, cy: y0 + h + 128, d: 150 };
+          head.style.top = Math.round(H * 0.1) + "px";
+        }
+
+        var tl = gsap.timeline({paused:true}); window.__timelines["end-screen"] = tl;
+        tl.fromTo(scrim, {opacity:0}, {opacity:1, duration:0.7, ease:"power2.out"}, 0);
+        tl.fromTo(head, {opacity:0, y:18}, {opacity:1, y:0, duration:0.7, ease:E.smooth}, 0.2);
+
+        boxes.forEach(function (b, i) {
+          var d = slots[i] || {}, el = document.createElement("div"); el.className = "slot";
+          Object.assign(el.style, { left: b.x + "px", top: b.y + "px", width: b.w + "px", height: b.h + "px" });
+          el.innerHTML = (d.src ? '<img src="' + esc(d.src) + '" alt="">' : '<div class="play">' + P.icon('play', 36 * s) + '</div>');
+          root.appendChild(el);
+          var lb = null;
+          if (d.label) { lb = document.createElement("div"); lb.className = "sl"; lb.textContent = d.label; lb.style.left = b.x + "px"; lb.style.width = b.w + "px"; lb.style.right = "auto"; lb.style.top = (b.y + b.h + 18) + "px"; root.appendChild(lb); }
+          var t = 0.45 + i * 0.14;
+          tl.fromTo(el, {opacity:0, scale:0.92, y:24}, {opacity:1, scale:1, y:0, duration:0.7, ease:E.snappy}, t);
+          if (lb) tl.fromTo(lb, {opacity:0}, {opacity:1, duration:0.4, ease:"power1.out"}, t + 0.3);
+        });
+
+        if (sub) {
+          var c = document.createElement("div"); c.className = "sub";
+          Object.assign(c.style, { left: (sub.cx - sub.d / 2) + "px", top: (sub.cy - sub.d / 2) + "px", width: sub.d + "px", height: sub.d + "px" });
+          c.innerHTML = P.icon('bell', sub.d * 0.36);
+          var ring = document.createElement("div"); ring.className = "ring";
+          Object.assign(ring.style, { left: (sub.cx - sub.d / 2) + "px", top: (sub.cy - sub.d / 2) + "px", width: sub.d + "px", height: sub.d + "px" });
+          var sl = document.createElement("div"); sl.className = "sl"; sl.textContent = V.subscribeLabel;
+          Object.assign(sl.style, { left: (sub.cx - 200) + "px", width: "400px", right: "auto", top: (sub.cy + sub.d / 2 + 18) + "px" });
+          root.appendChild(ring); root.appendChild(c); if (V.subscribeLabel) root.appendChild(sl);
+          var ts = 0.45 + boxes.length * 0.14 + 0.1;
+          tl.fromTo(c, {opacity:0, scale:0.5}, {opacity:1, scale:1, duration:0.6, ease:E.bouncy}, ts);
+          if (V.subscribeLabel) tl.fromTo(sl, {opacity:0}, {opacity:1, duration:0.4, ease:"power1.out"}, ts + 0.3);
+          // a soft ring every 2.4 s while the screen holds (finite repeat count: seek-safe)
+          var pulses = Math.max(0, Math.floor((V.dur - ts - 1.5) / 2.4));
+          for (var k = 0; k < pulses; k++) {
+            tl.fromTo(ring, {opacity:0.7, scale:1}, {opacity:0, scale:1.45, duration:1.2, ease:"power2.out", immediateRender:false}, ts + 1 + k * 2.4);
+          }
+        }
+      })();
+    </script>
+  </body>
+</html>

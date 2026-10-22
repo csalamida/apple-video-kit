@@ -524,7 +524,7 @@
 .apple-chat-timestamp {
   font-size: 11px;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.45);
+  color: rgba(255, 255, 255, 0.58);
   text-align: center;
   margin: 6px 0 10px 0;
 }
@@ -563,9 +563,9 @@
   border-bottom-left-radius: 4px;
 }
 
-/* Outgoing iMessage (Apple Vibrant iMessage Blue) */
+/* Outgoing iMessage: one step deeper than #007aff so white text passes WCAG AA (5.0:1 vs 4.0:1) */
 .apple-chat-user {
-  background: #007aff;
+  background: #0a6fd6;
   color: #ffffff;
   border-bottom-right-radius: 4px;
   box-shadow: 0 1px 4px rgba(0, 122, 255, 0.25);
@@ -582,7 +582,7 @@
 
 .apple-bubble-tail.outgoing {
   right: -6px;
-  color: #007aff;
+  color: #0a6fd6;
 }
 
 .apple-bubble-tail.incoming {
@@ -593,7 +593,7 @@
 
 .apple-chat-status {
   font-size: 10px;
-  color: rgba(255, 255, 255, 0.45);
+  color: rgba(255, 255, 255, 0.58);
   font-weight: 500;
   margin-top: 3px;
   margin-right: 4px;
@@ -682,7 +682,7 @@
   align-items: center;
   justify-content: space-between;
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.4);
+  color: rgba(255, 255, 255, 0.58);
 }
 
 .apple-composer-input svg {
@@ -1010,7 +1010,7 @@
    ========================================================================== */
 .apple-chat-user-raw {
   align-self: flex-end;
-  background: #007aff;
+  background: #0a6fd6;
   color: #ffffff;
   border-bottom-right-radius: 4px;
 }

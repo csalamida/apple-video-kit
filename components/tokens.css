@@ -35,6 +35,14 @@
   --fill-2: rgba(255, 255, 255, 0.06);
   --separator: rgba(255, 255, 255, 0.14);
 
+  /* ---- Paper (a document or article shown as proof: light page, dark text) ---- */
+  --paper: var(--off-white);
+  --paper-text: #1d1d1f;
+  --paper-text-secondary: rgba(29, 29, 31, 0.62);
+  --paper-separator: rgba(0, 0, 0, 0.10);
+  --mark: rgba(255, 214, 10, 0.62);        /* highlighter on paper (yellow = attention) */
+  --mark-on-glass: rgba(41, 151, 255, 0.42); /* highlighter on dark glass */
+
   /* ---- Type ---- */
   --font-ui: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, monospace;

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en" data-composition-variables='[
+  {"id":"at","type":"number","label":"Start (s, absolute)","default":0},
+  {"id":"dur","type":"number","label":"Duration (s)","default":6},
+  {"id":"safe","type":"boolean","label":"Keep clear of the face","default":false},
+  {"id":"side","type":"string","label":"Side (left | right | center)","default":"center"},
+  {"id":"top","type":"number","label":"Top (px)","default":760},
+  {"id":"width","type":"number","label":"Width (px)","default":1180},
+  {"id":"offsetX","type":"number","label":"Offset X","default":0},
+  {"id":"offsetY","type":"number","label":"Offset Y","default":0},
+  {"id":"scale","type":"number","label":"Text scale","default":1},
+  {"id":"eyebrow","type":"string","label":"Eyebrow (optional)","default":""},
+  {"id":"steps","type":"string","label":"Steps (JSON list of strings or {title, sub})","default":"[{\"title\":\"Capture\",\"sub\":\"Form or ad\"},{\"title\":\"Reply\",\"sub\":\"Under 5 min\"},{\"title\":\"Qualify\",\"sub\":\"3 questions\"},{\"title\":\"Book\",\"sub\":\"On the calendar\"}]"},
+  {"id":"marks","type":"string","label":"When each step lights up (JSON list of s after start; empty = evenly)","default":"[]"},
+  {"id":"first","type":"number","label":"First step lights up (s after start, when marks is empty)","default":0.9},
+  {"id":"stagger","type":"number","label":"Seconds between steps (when marks is empty)","default":1.1}
+]'>
+  <head>
+    <meta charset="utf-8">
+    <link rel="stylesheet" href="components/tokens.css">
+    <link rel="stylesheet" href="components/apple-glass.css">
+    <link rel="stylesheet" href="components/glass-components.css">
+    <link rel="stylesheet" href="components/tpl-base.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="components/glass-components.js"></script>
+    <script src="components/camera.js"></script>
+    <script src="inputs/face-track.js"></script>
+    <script src="components/canvas.js"></script>
+    <script src="components/tpl-runtime.js"></script>
+    <script src="components/tpl-parts.js"></script>
+    <style>
+      #stl { padding: calc(22px*var(--s)) calc(34px*var(--s)) calc(24px*var(--s)); border-radius: 30px; }
+      .eb { font-size: calc(13px*var(--s)); font-weight: 600; letter-spacing: var(--track-label); text-transform: uppercase; color: var(--label-secondary); margin-bottom: calc(14px*var(--s)); text-align: center; }
+      .track { position: relative; display: flex; }
+      .rail, .fill { position: absolute; top: calc(22px*var(--s)); height: 3px; margin-top: -1.5px; border-radius: 2px; }
+      .rail { background: rgba(255,255,255,.16); }
+      .fill { background: linear-gradient(90deg, var(--accent-deep), var(--accent)); transform-origin: 0 50%; transform: scaleX(0); box-shadow: 0 0 12px var(--accent-glow); }
+      .st { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; }
+      .dot { position: relative; width: calc(44px*var(--s)); height: calc(44px*var(--s)); border-radius: 50%; display: flex; align-items: center; justify-content: center;
+             background: rgba(40,40,46,.9); border: 2px solid rgba(255,255,255,.22); font-size: calc(18px*var(--s)); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--label-secondary); }
+      .dot .on { position: absolute; inset: -2px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; opacity: 0;
+                 background: linear-gradient(160deg, var(--accent), var(--accent-deep)); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 0 0 6px var(--accent-subtle), 0 8px 22px var(--accent-glow); }
+      .tl { margin-top: calc(12px*var(--s)); font-size: calc(21px*var(--s)); font-weight: 600; letter-spacing: var(--track-title); color: var(--label-tertiary); }
+      .sb { margin-top: 3px; font-size: calc(15px*var(--s)); color: var(--label-tertiary); }
+    </style>
+  </head>
+  <body>
+    <div id="root" class="clip" data-composition-id="step-timeline" data-width="1920" data-height="1080" data-start="0" data-duration="600">
+      <div id="stl" class="hf-glass"></div>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      (function () {
+        var T = __hfTpl, P = __hfParts, E = __hfGlass.ease, esc = P.esc;
+        var V = T.vars({at:0,dur:6,safe:false,side:"center",top:760,width:1180,offsetX:0,offsetY:0,scale:1,eyebrow:"",steps:"[]",marks:"[]",first:0.9,stagger:1.1}, window.__hyperframes);
+        var steps = T.json(V.steps, []); if (!Array.isArray(steps)) steps = [];
+        steps = steps.map(function (s) { return typeof s === 'string' ? { title: s, sub: '' } : { title: String(s && s.title || ''), sub: String(s && s.sub || '') }; });
+        var marks = T.json(V.marks, []); if (!Array.isArray(marks)) marks = [];
+        var n = steps.length, stl = document.getElementById("stl");
+        stl.style.setProperty("--s", V.scale);
+        stl.innerHTML = (V.eyebrow ? '<div class="eb">' + esc(V.eyebrow) + '</div>' : '') + '<div class="track"><div class="rail"></div><div class="fill"></div>' + steps.map(function (s, i) {
+          return '<div class="st"><div class="dot">' + (i + 1) + '<div class="on">' + (i + 1) + '</div></div><div class="tl">' + esc(s.title) + '</div>' + (s.sub ? '<div class="sb">' + esc(s.sub) + '</div>' : '') + '</div>';
+        }).join('') + '</div>';
+
+        stl.style.width = V.width + "px";
+        var pl = T.place({start:V.at,dur:V.dur,side:V.side,width:V.width,height:stl.offsetHeight,top:V.top,safe:V.safe,offsetX:V.offsetX,offsetY:V.offsetY,minWidth:600});
+        stl.style.left = pl.left + "px"; stl.style.top = pl.top + "px"; stl.style.width = pl.width + "px";
+
+        // the rail runs from the first dot's centre to the last one's
+        var track = stl.querySelector(".track"), TW = track.offsetWidth, cell = n ? TW / n : 0;
+        var rail = stl.querySelector(".rail"), fill = stl.querySelector(".fill");
+        [rail, fill].forEach(function (el) { el.style.left = (cell / 2) + "px"; el.style.width = Math.max(0, TW - cell) + "px"; });
+
+        var tl = gsap.timeline({paused:true}); window.__timelines["step-timeline"] = tl;
+        var from = pl.side === "right" ? "right" : pl.side === "left" ? "left" : "down";
+        T.enter(tl, stl, {from:from, distance:24, duration:0.6});
+        var sts = stl.querySelectorAll(".st");
+        tl.fromTo(sts, {opacity:0, y:10}, {opacity:1, y:0, duration:0.45, ease:E.smooth, stagger:0.06}, 0.15);
+
+        var at = function (i) { return typeof marks[i] === 'number' ? marks[i] : V.first + i * V.stagger; };
+        for (var i = 0; i < n; i++) {
+          var t = at(i), s = sts[i];
+          // the fill reaches step i as it lights up (step 0 needs no travel)
+          if (i > 0 && n > 1) tl.fromTo(fill, {scaleX:(i - 1) / (n - 1)}, {scaleX:i / (n - 1), duration:Math.min(0.6, Math.max(0.2, t - at(i - 1) - 0.1)), ease:E.smooth, immediateRender:false}, t - Math.min(0.6, Math.max(0.2, t - at(i - 1) - 0.1)));
+          tl.fromTo(s.querySelector(".on"), {opacity:0, scale:0.6}, {opacity:1, scale:1, duration:0.45, ease:E.bouncy}, t);
+          tl.fromTo(s.querySelector(".dot"), {color:"rgba(235,235,245,0.78)"}, {color:"rgba(255,255,255,1)", duration:0.2, ease:"power1.out"}, t);   // the number under the lit disc is white too
+          tl.fromTo(s.querySelector(".tl"), {color:"rgba(235,235,245,0.70)"}, {color:"rgba(255,255,255,1)", duration:0.3, ease:"power1.out"}, t);
+          if (s.querySelector(".sb")) tl.fromTo(s.querySelector(".sb"), {color:"rgba(235,235,245,0.55)"}, {color:"rgba(235,235,245,0.82)", duration:0.3, ease:"power1.out"}, t);
+        }
+        T.exit(tl, stl, {to:from, at:V.dur - 0.4, duration:0.35});
+      })();
+    </script>
+  </body>
+</html>

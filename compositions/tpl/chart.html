@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en" data-composition-variables='[
+  {"id":"at","type":"number","label":"Start (s, absolute)","default":0},
+  {"id":"dur","type":"number","label":"Duration (s)","default":4.5},
+  {"id":"safe","type":"boolean","label":"Keep clear of the face","default":true},
+  {"id":"side","type":"string","label":"Side (left | right | center)","default":"right"},
+  {"id":"top","type":"number","label":"Top (px)","default":200},
+  {"id":"width","type":"number","label":"Width (px)","default":620},
+  {"id":"height","type":"number","label":"Height (px)","default":460},
+  {"id":"offsetX","type":"number","label":"Offset X","default":0},
+  {"id":"offsetY","type":"number","label":"Offset Y","default":0},
+  {"id":"scale","type":"number","label":"Text scale","default":1},
+  {"id":"kind","type":"string","label":"Kind (bar | line)","default":"bar"},
+  {"id":"eyebrow","type":"string","label":"Eyebrow","default":"Booked calls"},
+  {"id":"title","type":"string","label":"Title - wrap accent words in *stars*","default":"Up *4x* in six months"},
+  {"id":"data","type":"string","label":"Data (JSON list of {label, value})","default":"[{\"label\":\"Jan\",\"value\":12},{\"label\":\"Feb\",\"value\":18},{\"label\":\"Mar\",\"value\":21},{\"label\":\"Apr\",\"value\":30},{\"label\":\"May\",\"value\":38},{\"label\":\"Jun\",\"value\":49}]"},
+  {"id":"highlight","type":"number","label":"Highlighted point (0-based, -1 = last)","default":-1},
+  {"id":"prefix","type":"string","label":"Value prefix","default":""},
+  {"id":"suffix","type":"string","label":"Value suffix","default":""},
+  {"id":"decimals","type":"number","label":"Decimals","default":0},
+  {"id":"min","type":"number","label":"Axis minimum","default":0},
+  {"id":"first","type":"number","label":"Data starts drawing (s after start)","default":0.45},
+  {"id":"drawDur","type":"number","label":"Draw time (s)","default":1.6}
+]'>
+  <head>
+    <meta charset="utf-8">
+    <link rel="stylesheet" href="components/tokens.css">
+    <link rel="stylesheet" href="components/apple-glass.css">
+    <link rel="stylesheet" href="components/glass-components.css">
+    <link rel="stylesheet" href="components/tpl-base.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="components/glass-components.js"></script>
+    <script src="components/camera.js"></script>
+    <script src="inputs/face-track.js"></script>
+    <script src="components/canvas.js"></script>
+    <script src="components/tpl-runtime.js"></script>
+    <script src="components/tpl-parts.js"></script>
+    <style>
+      #ch { padding: calc(28px*var(--s)) calc(30px*var(--s)) calc(22px*var(--s)); border-radius: 32px; display: flex; flex-direction: column; }
+      .eb { font-size: calc(14px*var(--s)); font-weight: 600; letter-spacing: var(--track-label); text-transform: uppercase; color: var(--label-secondary); margin-bottom: calc(6px*var(--s)); }
+      .tt { font-size: calc(30px*var(--s)); font-weight: 700; line-height: 1.12; letter-spacing: var(--track-display); }
+      .tt .kw { color: var(--accent-text); }
+      .plot { position: relative; flex: 1; margin-top: calc(22px*var(--s)); }
+      .grid { position: absolute; left: 0; right: 0; height: 0; border-top: 0.5px solid var(--separator); }
+      .bars { position: absolute; inset: 0; display: flex; align-items: flex-end; }
+      .col { position: relative; flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+      .bar { position: relative; width: 62%; border-radius: 10px 10px 4px 4px; corner-shape: var(--corner); transform-origin: 50% 100%; transform: scaleY(0);
+             background: linear-gradient(180deg, rgba(255,255,255,.30), rgba(255,255,255,.16)); box-shadow: inset 0 1px 0 rgba(255,255,255,.35); }
+      .bar.hi { background: linear-gradient(180deg, var(--accent) 0%, var(--accent-deep) 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 10px 30px var(--accent-glow); }
+      .val { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: calc(17px*var(--s)); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--label-secondary); opacity: 0; }
+      .col .val { transform: none; }   /* bar values: GSAP owns the transform (xPercent -50, rides the bar) */
+      .val.hi { color: var(--label); font-size: calc(21px*var(--s)); font-weight: 700; }
+      .lb { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: calc(14px*var(--s)); font-weight: 500; color: var(--label-tertiary); }
+      .lb.hi { color: var(--label-secondary); font-weight: 600; }
+      svg.ln { position: absolute; inset: 0; overflow: visible; }
+      svg.ln path.line { fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+      svg.ln path.area { stroke: none; opacity: 0; }
+      svg.ln circle { fill: var(--ink); stroke: var(--accent); stroke-width: 3; }
+      svg.ln circle.hi { fill: var(--accent); stroke: #fff; stroke-width: 3; }
+    </style>
+  </head>
+  <body>
+    <div id="root" class="clip" data-composition-id="chart" data-width="1920" data-height="1080" data-start="0" data-duration="600">
+      <div id="ch" class="hf-glass"></div>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      (function () {
+        var T = __hfTpl, P = __hfParts, E = __hfGlass.ease, esc = P.esc;
+        var V = T.vars({at:0,dur:4.5,safe:true,side:"right",top:200,width:620,height:460,offsetX:0,offsetY:0,scale:1,kind:"bar",eyebrow:"Booked calls",title:"Up *4x* in six months",data:"[]",highlight:-1,prefix:"",suffix:"",decimals:0,min:0,first:0.45,drawDur:1.6}, window.__hyperframes);
+        var data = T.json(V.data, []); if (!Array.isArray(data)) data = [];
+        data = data.map(function (d) { return { label: String(d && d.label != null ? d.label : ''), value: Number(d && d.value) || 0 }; });
+        var n = data.length, hi = V.highlight < 0 ? n + V.highlight : V.highlight, line = V.kind === "line";
+        var title = esc(V.title).replace(/\*([^*]+)\*/g, '<span class="kw">$1</span>');
+        var fmt = function (v) { return V.prefix + v.toFixed(V.decimals).replace(/\B(?=(\d{3})+(?!\d))/g, ",") + V.suffix; };
+
+        var ch = document.getElementById("ch");
+        ch.style.setProperty("--s", V.scale);
+        ch.innerHTML = (V.eyebrow ? '<div class="eb">' + esc(V.eyebrow) + '</div>' : '') + '<div class="tt">' + title + '</div><div class="plot"></div>';
+        var pl = T.place({start:V.at,dur:V.dur,side:V.side,width:V.width,height:V.height,top:V.top,safe:V.safe,offsetX:V.offsetX,offsetY:V.offsetY,minWidth:420});
+        ch.style.left = pl.left + "px"; ch.style.top = pl.top + "px"; ch.style.width = pl.width + "px"; ch.style.height = V.height + "px";
+
+        // plot geometry: room under the bars for labels, above the tallest for its value
+        var plot = ch.querySelector(".plot"), PW = plot.offsetWidth, PH = plot.offsetHeight;
+        var LB = 30 * V.scale, VT = 34 * V.scale, H0 = PH - LB - VT;
+        var max = Math.max.apply(null, data.map(function (d) { return d.value; }).concat([V.min + 1e-9]));
+        var y = function (v) { return VT + H0 * (1 - (v - V.min) / (max - V.min)); };
+        var g = '';
+        for (var k = 0; k <= 3; k++) g += '<div class="grid" style="top:' + (VT + H0 * k / 3) + 'px"></div>';
+        plot.innerHTML = g;
+
+        var tl = gsap.timeline({paused:true}); window.__timelines["chart"] = tl;
+        var from = pl.side === "right" ? "right" : pl.side === "left" ? "left" : "down";
+        T.enter(tl, ch, {from:from, distance:28, duration:0.65});
+        tl.fromTo(plot.querySelectorAll(".grid"), {opacity:0}, {opacity:1, duration:0.4, ease:"power1.out", stagger:0.05}, 0.2);
+
+        var step = n ? V.drawDur / n : 0, counters = [];
+        // each value label counts from the axis minimum to its value while its bar or segment draws
+        function counter(el, v, t, d) {
+          var o = {v: V.min}, put = function () { el.textContent = fmt(o.v); }; put();
+          tl.fromTo(el, {opacity:0}, {opacity:1, duration:0.25, ease:"power1.out"}, t);
+          tl.fromTo(o, {v:V.min}, {v:v, duration:d, ease:E.smooth, onUpdate:put}, t);
+        }
+
+        if (!line) {
+          var bars = document.createElement("div"); bars.className = "bars"; plot.appendChild(bars);
+          data.forEach(function (d, i) {
+            var h = Math.max(4, PH - LB - y(d.value)), c = document.createElement("div"); c.className = "col";
+            var isHi = i === hi;
+            c.innerHTML = '<div class="val' + (isHi ? ' hi' : '') + '" style="bottom:' + (LB + 8) + 'px"></div>' +
+              '<div class="bar' + (isHi ? ' hi' : '') + '" style="height:' + h + 'px;margin-bottom:' + LB + 'px"></div>' +
+              '<div class="lb' + (isHi ? ' hi' : '') + '" style="bottom:' + (LB - 22 * V.scale) + 'px">' + esc(d.label) + '</div>';
+            bars.appendChild(c);
+            var t = V.first + i * step * 0.6;
+            var bd = Math.max(0.5, step * 1.4), bease = isHi ? E.bouncy : E.smooth;
+            tl.fromTo(c.querySelector(".bar"), {scaleY:0}, {scaleY:1, duration:bd, ease:bease}, t);
+            // the value rides on top of its bar (same duration and ease as the bar)
+            tl.fromTo(c.querySelector(".val"), {xPercent:-50, y:0}, {xPercent:-50, y:-h, duration:bd, ease:bease}, t);
+            counter(c.querySelector(".val"), d.value, t, bd);
+          });
+        } else {
+          var x = function (i) { return n > 1 ? PW * (0.06 + 0.88 * i / (n - 1)) : PW / 2; };
+          var pts = data.map(function (d, i) { return [x(i), y(d.value)]; });
+          var dPath = pts.map(function (p, i) { return (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' ');
+          var base = (PH - LB).toFixed(1);
+          var aPath = n ? dPath + ' L' + pts[n - 1][0].toFixed(1) + ' ' + base + ' L' + pts[0][0].toFixed(1) + ' ' + base + ' Z' : '';
+          var s = '<svg class="ln" viewBox="0 0 ' + PW + ' ' + PH + '" width="' + PW + '" height="' + PH + '">' +
+            '<defs><linearGradient id="chart-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--accent);stop-opacity:.38"/><stop offset="1" style="stop-color:var(--accent);stop-opacity:0"/></linearGradient></defs>' +
+            '<path class="area" d="' + aPath + '" fill="url(#chart-fill)"/><path class="line" d="' + dPath + '"/>' +
+            pts.map(function (p, i) { return '<circle class="' + (i === hi ? 'hi' : '') + '" cx="' + p[0] + '" cy="' + p[1] + '" r="' + (i === hi ? 8 : 6) + '"/>'; }).join('') + '</svg>';
+          plot.insertAdjacentHTML("beforeend", s);
+          data.forEach(function (d, i) {
+            plot.insertAdjacentHTML("beforeend", '<div class="lb' + (i === hi ? ' hi' : '') + '" style="left:' + x(i) + 'px;bottom:' + (LB - 22 * V.scale) + 'px">' + esc(d.label) + '</div>');
+          });
+          var path = plot.querySelector("path.line"), len = path.getTotalLength ? path.getTotalLength() : 1000;
+          path.style.strokeDasharray = len;
+          tl.fromTo(path, {strokeDashoffset:len}, {strokeDashoffset:0, duration:V.drawDur, ease:"power1.inOut"}, V.first);
+          tl.fromTo(plot.querySelector("path.area"), {opacity:0}, {opacity:1, duration:0.6, ease:"power1.out"}, V.first + V.drawDur * 0.6);
+          var dots = plot.querySelectorAll("circle");
+          // the line reaches point i after roughly i/(n-1) of the draw time
+          for (var i = 0; i < n; i++) {
+            var at = V.first + V.drawDur * (n > 1 ? i / (n - 1) : 1);
+            tl.fromTo(dots[i], {scale:0, transformOrigin:"50% 50%"}, {scale:1, duration:0.35, ease:E.bouncy}, at - 0.05);
+          }
+          if (n) {
+            var vl = document.createElement("div"); vl.className = "val hi";
+            vl.style.left = pts[hi >= 0 && hi < n ? hi : n - 1][0] + "px"; vl.style.top = (pts[hi >= 0 && hi < n ? hi : n - 1][1] - 40 * V.scale) + "px";
+            plot.appendChild(vl);
+            var hv = data[hi >= 0 && hi < n ? hi : n - 1].value;
+            counter(vl, hv, V.first + V.drawDur * (n > 1 ? (hi >= 0 && hi < n ? hi : n - 1) / (n - 1) : 1) - 0.1, 0.6);
+          }
+        }
+        T.exit(tl, ch, {to:from, at:V.dur - 0.4, duration:0.35});
+      })();
+    </script>
+  </body>
+</html>

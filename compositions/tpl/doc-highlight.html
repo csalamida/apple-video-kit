@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en" data-composition-variables='[
+  {"id":"at","type":"number","label":"Start (s, absolute)","default":0},
+  {"id":"dur","type":"number","label":"Duration (s)","default":5},
+  {"id":"safe","type":"boolean","label":"Keep clear of the face","default":true},
+  {"id":"side","type":"string","label":"Side (left | right | center)","default":"right"},
+  {"id":"top","type":"number","label":"Top (px)","default":190},
+  {"id":"width","type":"number","label":"Width (px)","default":680},
+  {"id":"height","type":"number","label":"Height (px, 0 = fit the text, up to 560)","default":0},
+  {"id":"offsetX","type":"number","label":"Offset X","default":0},
+  {"id":"offsetY","type":"number","label":"Offset Y","default":0},
+  {"id":"scale","type":"number","label":"Text scale","default":1},
+  {"id":"kind","type":"string","label":"Kind (article | post)","default":"article"},
+  {"id":"source","type":"string","label":"Article: source name","default":"Acme Journal"},
+  {"id":"date","type":"string","label":"Article: date","default":"March 14, 2026"},
+  {"id":"headline","type":"string","label":"Article: headline","default":"Most leads go cold before anyone replies"},
+  {"id":"body","type":"string","label":"Text - wrap the highlighted words in *stars*","default":"A review of 1,200 small businesses found the same pattern. *Leads contacted within five minutes were far more likely to book a call* than leads contacted an hour later, yet most teams replied the next day."},
+  {"id":"name","type":"string","label":"Post: name","default":"Jane Doe"},
+  {"id":"handle","type":"string","label":"Post: handle","default":"@janedoe"},
+  {"id":"initials","type":"string","label":"Post: initials","default":"JD"},
+  {"id":"verified","type":"boolean","label":"Post: verified seal","default":true},
+  {"id":"meta","type":"string","label":"Post: time line","default":"9:41 AM · Mar 14, 2026"},
+  {"id":"stats","type":"string","label":"Post: stats (JSON list of {icon, text})","default":"[{\"icon\":\"chat\",\"text\":\"214\"},{\"icon\":\"star\",\"text\":\"3.1K\"}]"},
+  {"id":"mark","type":"string","label":"Highlighter colour (empty = kit default)","default":""},
+  {"id":"markAt","type":"number","label":"First highlight starts (s after start)","default":1.1},
+  {"id":"markDur","type":"number","label":"Seconds per highlight sweep","default":0.8},
+  {"id":"push","type":"number","label":"Slow push-in while it holds (0-0.08)","default":0.03}
+]'>
+  <head>
+    <meta charset="utf-8">
+    <link rel="stylesheet" href="components/tokens.css">
+    <link rel="stylesheet" href="components/apple-glass.css">
+    <link rel="stylesheet" href="components/glass-components.css">
+    <link rel="stylesheet" href="components/tpl-base.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="components/glass-components.js"></script>
+    <script src="components/camera.js"></script>
+    <script src="inputs/face-track.js"></script>
+    <script src="components/canvas.js"></script>
+    <script src="components/tpl-runtime.js"></script>
+    <script src="components/tpl-parts.js"></script>
+    <style>
+      #doc { overflow: hidden; border-radius: 30px; }
+      #doc .pg { position: absolute; inset: 0; transform-origin: 50% 40%; }
+      /* the text fades out at the bottom edge instead of being cut mid-line */
+      #doc .fade { position: absolute; inset: 0; }
+      #doc.clip-text .fade { -webkit-mask-image: linear-gradient(180deg, #000 82%, transparent 100%); mask-image: linear-gradient(180deg, #000 82%, transparent 100%); }
+      mark { color: inherit; background-color: transparent; background-repeat: no-repeat; background-position: 0 60%; background-size: 0% 100%; padding: 0 0.12em; margin: 0 -0.12em; border-radius: 0.2em; }
+
+      /* article: a light page with dark text */
+      #doc.paper { background: var(--paper); border: 0.5px solid rgba(255,255,255,.6); color: var(--paper-text);
+                   box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 2px 6px rgba(0,0,0,.22), 0 28px 64px -14px rgba(0,0,0,.6); }
+      .paper .fade { padding: calc(30px*var(--s)) calc(36px*var(--s)); }
+      .src { display: flex; align-items: center; gap: calc(12px*var(--s)); padding-bottom: calc(16px*var(--s)); border-bottom: 0.5px solid var(--paper-separator); margin-bottom: calc(20px*var(--s)); }
+      .logo { flex: none; width: calc(34px*var(--s)); height: calc(34px*var(--s)); border-radius: 9px; corner-shape: var(--corner); display: flex; align-items: center; justify-content: center;
+              background: var(--paper-text); color: var(--paper); font-size: calc(18px*var(--s)); font-weight: 700; }
+      .sn { font-size: calc(16px*var(--s)); font-weight: 700; letter-spacing: var(--track-title); }
+      .sd { font-size: calc(14px*var(--s)); color: var(--paper-text-secondary); margin-left: auto; font-variant-numeric: tabular-nums; }
+      .hl { font-size: calc(36px*var(--s)); font-weight: 700; line-height: 1.12; letter-spacing: var(--track-display); text-wrap: balance; margin-bottom: calc(18px*var(--s)); }
+      .paper .bd { font-size: calc(22px*var(--s)); line-height: 1.5; color: var(--paper-text-secondary); }
+      .paper .bd mark { color: var(--paper-text); background-image: linear-gradient(var(--mk, var(--mark)), var(--mk, var(--mark))); }
+
+      /* post: dark glass */
+      .post .fade { padding: calc(28px*var(--s)) calc(32px*var(--s)); }
+      .who { display: flex; align-items: center; gap: calc(14px*var(--s)); margin-bottom: calc(18px*var(--s)); }
+      .av { flex: none; width: calc(56px*var(--s)); height: calc(56px*var(--s)); border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            background: linear-gradient(160deg, var(--accent), var(--accent-deep)); font-size: calc(20px*var(--s)); font-weight: 700; box-shadow: inset 0 1px 0 rgba(255,255,255,.4); }
+      .nm { display: flex; align-items: center; gap: 6px; font-size: calc(21px*var(--s)); font-weight: 700; letter-spacing: var(--track-title); }
+      .nm .seal { color: var(--accent); display: inline-flex; }
+      .hd { font-size: calc(16px*var(--s)); color: var(--label-tertiary); margin-top: 2px; }
+      .post .bd { font-size: calc(27px*var(--s)); line-height: 1.38; letter-spacing: var(--track-title); color: var(--label); }
+      .post .bd mark { background-image: linear-gradient(var(--mk, var(--mark-on-glass)), var(--mk, var(--mark-on-glass))); }
+      .mt { font-size: calc(15px*var(--s)); color: var(--label-tertiary); margin-top: calc(18px*var(--s)); padding-bottom: calc(14px*var(--s)); border-bottom: 0.5px solid var(--separator); font-variant-numeric: tabular-nums; }
+      .st { display: flex; gap: calc(28px*var(--s)); margin-top: calc(14px*var(--s)); font-size: calc(16px*var(--s)); font-weight: 600; color: var(--label-secondary); font-variant-numeric: tabular-nums; }
+      .st span { display: inline-flex; align-items: center; gap: 8px; }
+    </style>
+  </head>
+  <body>
+    <div id="root" class="clip" data-composition-id="doc-highlight" data-width="1920" data-height="1080" data-start="0" data-duration="600">
+      <div id="doc" class="hf-glass"><div class="pg" data-layout-allow-overflow><div class="fade"></div></div></div>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      (function () {
+        var T = __hfTpl, P = __hfParts, E = __hfGlass.ease, esc = P.esc;
+        var V = T.vars({at:0,dur:5,safe:true,side:"right",top:190,width:680,height:0,offsetX:0,offsetY:0,scale:1,kind:"article",source:"Acme Journal",date:"",headline:"",body:"",name:"Jane Doe",handle:"",initials:"",verified:true,meta:"",stats:"[]",mark:"",markAt:1.1,markDur:0.8,push:0.03}, window.__hyperframes);
+        var post = V.kind === "post", HT = V.height > 0 ? V.height : (post ? 330 : 470);   // fit-to-text replaces the default below
+        // *words* become highlighter marks, swept in order
+        var body = esc(V.body).replace(/\*([^*]+)\*/g, '<mark>$1</mark>');
+        var doc = document.getElementById("doc"), fade = doc.querySelector(".fade");
+        doc.style.setProperty("--s", V.scale);
+        if (V.mark) doc.style.setProperty("--mk", V.mark);
+        if (post) {
+          doc.classList.add("post");
+          var stats = T.json(V.stats, []); if (!Array.isArray(stats)) stats = [];
+          fade.innerHTML = '<div class="who"><div class="av">' + esc(V.initials || V.name.split(/\s+/).map(function (w) { return w.charAt(0); }).join('').slice(0, 2)) + '</div><div>' +
+            '<div class="nm">' + esc(V.name) + (V.verified ? '<span class="seal">' + P.icon('seal', 20 * V.scale) + '</span>' : '') + '</div>' +
+            (V.handle ? '<div class="hd">' + esc(V.handle) + '</div>' : '') + '</div></div>' +
+            '<div class="bd">' + body + '</div>' + (V.meta ? '<div class="mt">' + esc(V.meta) + '</div>' : '') +
+            (stats.length ? '<div class="st">' + stats.map(function (s) { return '<span>' + P.icon(s.icon || 'star', 18 * V.scale) + esc(s.text || '') + '</span>'; }).join('') + '</div>' : '');
+        } else {
+          doc.classList.add("paper");
+          fade.innerHTML = '<div class="src"><div class="logo">' + esc((V.source || '?').charAt(0)) + '</div><div class="sn">' + esc(V.source) + '</div>' +
+            (V.date ? '<div class="sd">' + esc(V.date) + '</div>' : '') + '</div>' +
+            (V.headline ? '<div class="hl">' + esc(V.headline) + '</div>' : '') + '<div class="bd">' + body + '</div>';
+        }
+
+        // height 0 = fit the text: place once to learn the width, measure at that width, then place again with the real height
+        var place = function (h) { return T.place({start:V.at,dur:V.dur,side:V.side,width:V.width,height:h,top:V.top,safe:V.safe,offsetX:V.offsetX,offsetY:V.offsetY,minWidth:440}); };
+        var pl = place(HT);
+        if (!(V.height > 0)) {
+          for (var pass = 0; pass < 2; pass++) {
+            doc.style.width = pl.width + "px"; fade.style.bottom = "auto";
+            var fit = Math.ceil(fade.offsetHeight); fade.style.bottom = "";
+            var nh = Math.min(560, Math.max(post ? 240 : 300, fit));
+            if (nh === HT) break;
+            HT = nh; pl = place(HT);
+          }
+        }
+        // the bottom fade only when the text is taller than the card
+        doc.style.width = pl.width + "px"; fade.style.bottom = "auto";
+        if (fade.offsetHeight > HT + 1) doc.classList.add("clip-text");
+        fade.style.bottom = "";
+        doc.style.left = pl.left + "px"; doc.style.top = pl.top + "px"; doc.style.height = HT + "px";
+
+        var tl = gsap.timeline({paused:true}); window.__timelines["doc-highlight"] = tl;
+        var from = pl.side === "right" ? "right" : pl.side === "left" ? "left" : "down";
+        T.enter(tl, doc, {from:from, distance:32, duration:0.7});
+        // slow push-in on the page while it holds, so a static document does not look frozen
+        tl.fromTo(doc.querySelector(".pg"), {scale:1}, {scale:1 + V.push, duration:Math.max(0.1, V.dur - 0.4), ease:"none"}, 0);
+        var marks = doc.querySelectorAll("mark");
+        for (var i = 0; i < marks.length; i++) {
+          tl.fromTo(marks[i], {backgroundSize:"0% 100%"}, {backgroundSize:"100% 100%", duration:V.markDur, ease:"power2.inOut"}, V.markAt + i * (V.markDur + 0.15));
+        }
+        T.exit(tl, doc, {to:from, at:V.dur - 0.4, duration:0.35});
+      })();
+    </script>
+  </body>
+</html>

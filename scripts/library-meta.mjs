@@ -83,6 +83,43 @@ export const META = {
     use: { when: 'A number is the point of the sentence: percent, seconds, money, growth.', cues: ['"percent", "%"', '"seconds"', '"times"', '"growth", "increase"', 'any dollar amount'], pairs: ['app-window (stats panel for many numbers)'], avoid: 'More than one number at a time; use an app-window stats panel for several.' },
     examples: [{ name: 'Percent', vars: {} }, { name: 'Seconds', vars: { label: 'Average reply', sub: 'was 2h 14m', from: 120, to: 38, suffix: 's', decimals: 0 } }, { name: 'Money', vars: { label: 'Monthly revenue', sub: 'recurring', from: 0, to: 12400, prefix: '$', suffix: '', decimals: 0 } }]
   },
+  'chart': {
+    title: 'Chart', category: 'Data', t: 2.6, vars: { dur: 4.5 },
+    desc: 'Bar or line chart on glass that draws itself: bars grow (or the line draws through its points) while every value counts up. One point is highlighted in the accent.',
+    use: { when: 'A trend or a comparison is the point: growth over months, before vs after, us vs them. 3-6 points, hold 4-5 s.', cues: ['"grew from ... to ..."', '"went from ... to ..."', '"month over month"', '"doubled / tripled"', '"compared to last year"'], pairs: ['metric-counter (the headline number after the chart)', 'kinetic-subtitle'], avoid: 'One number (use metric-counter), more than 8 points, or exact tables (use an app-window table).' },
+    examples: [
+      { name: 'Bars, growth', vars: {} },
+      { name: 'Line, revenue', vars: { kind: 'line', side: 'left', eyebrow: 'Monthly revenue', title: 'Steady *compounding*', prefix: '$', suffix: 'K', data: [{ label: 'Q1', value: 8 }, { label: 'Q2', value: 11 }, { label: 'Q3', value: 15 }, { label: 'Q4', value: 24 }] } },
+      { name: 'Before vs after', vars: { eyebrow: 'Reply time', title: 'From hours to *seconds*', suffix: ' min', data: [{ label: 'Before', value: 134 }, { label: 'After', value: 0.6 }], decimals: 1, highlight: 1, width: 480 } }
+    ]
+  },
+  'doc-highlight': {
+    title: 'Highlighted Source', category: 'Text', t: 2.4, vars: { dur: 5 },
+    desc: 'An article on a light page, or a social post on glass, with the key words swept by a highlighter. The page drifts in slowly while it holds. Wrap the highlighted words in *stars*.',
+    use: { when: 'The speaker cites proof: a study, a news story, a customer post or a tweet. Show the source, highlight the one line that matters, hold 4-6 s.', cues: ['"according to"', '"a study found"', '"this article says"', '"someone posted"', '"look at this tweet"', '"the headline"'], pairs: ['quote (the takeaway in your own words afterwards)', 'metric-counter (the number from the source)'], avoid: 'Real names, logos or screenshots you have no right to show (retype the text, use the kit\'s placeholder look), or more than one highlight sweep per sentence.' },
+    examples: [
+      { name: 'Article', vars: {} },
+      { name: 'Post', vars: { kind: 'post', side: 'left', body: 'Speed to lead is the only metric I check every morning. *If you reply in minutes, you win the booking.*' } }
+    ]
+  },
+  'step-timeline': {
+    title: 'Step Timeline', category: 'Cards & Panels', t: 3.2, vars: { dur: 6 },
+    desc: 'A row of numbered steps under the speaker. A blue line runs from step to step and each one lights up when it is spoken. Set marks to the second each step is said.',
+    use: { when: 'The speaker walks through a process in order (3-5 steps) and the viewer should see where they are in it. Mount it for the whole walkthrough.', cues: ['"step one / two"', '"first ... then ... finally"', '"here\'s the process"', '"the system has four parts"'], pairs: ['chapter-pill (long videos: one pill, the timeline only during the walkthrough)', 'glass-card (detail on the current step)'], avoid: 'More than 5 steps (labels get cramped), steps with long names (two words each), or a camera move to a corner PiP while it shows: the raised camera window covers the row.' },
+    examples: [
+      { name: 'Four steps', vars: { eyebrow: 'The system' } },
+      { name: 'Three, timed', vars: { steps: ['Record', 'Edit', 'Publish'], marks: [0.6, 2.2, 3.8], dur: 5, width: 960 } }
+    ]
+  },
+  'end-screen': {
+    title: 'End Screen', category: 'Titles', t: 2.6, vars: { dur: 12 },
+    desc: 'The last 5-20 seconds: the frame blurs and darkens, a title appears, and 16:9 frames plus a subscribe circle mark where you place YouTube\'s own end-screen elements in YouTube Studio.',
+    use: { when: 'The sign-off. Mount it for the final 5-20 s (YouTube only allows end screens there), then line up the video and subscribe elements in YouTube Studio over the frames.', cues: ['"watch this one next"', '"see you in the next one"', '"thanks for watching"', '"subscribe"'], pairs: ['title-card outro (an earlier, smaller "up next" card)', 'audio (let the music bed rise under it)'], avoid: 'Anything important in the frames: YouTube draws its own elements on top. Vertical reels (no end screens there). It mounts above captions, the chapter pill and a raised camera window, so end those or let them sit blurred underneath.' },
+    examples: [
+      { name: 'Two videos', vars: {} },
+      { name: 'One video, thumbnail', vars: { layout: 'one', slots: [{ label: 'Watch this next', src: 'assets/demo/dashboard.svg' }] } }
+    ]
+  },
   'imessage-phone': {
     title: 'iMessage Phone', category: 'Devices', t: 2.4, vars: { dur: 3.4 }, desc: 'iPhone-style iMessage thread with typing indicator.',
     use: { when: 'The story is a text conversation: an auto-reply, an SMS follow-up, a booking exchange.', cues: ['"text", "SMS"', '"message", "reply"', '"the automation responds"'], pairs: ['notification-stack (the trigger)', 'glass-card with aside (phone beside a card)'], avoid: 'Email or chat apps; use an app-window chat panel.' },
@@ -179,7 +216,7 @@ export const META = {
     examples: [{ name: 'Top (default)', vars: {} }, { name: 'Bottom, own colour', vars: { edge: 'bottom', color: '#30d158', thickness: 12 } }]
   },
   'pointer': {
-    title: 'Pointer', category: 'Overlays', t: 1.4, vars: { dur: 3.4, x: 960, y: 540 },
+    title: 'Pointer', category: 'Overlays', t: 1.4, vars: { dur: 3.4, x: 1460, y: 420 },
     desc: 'An arrow or a ring that points at ONE exact spot on the frame, with an optional label. The arrow pushes toward the target; the ring pulses.',
     use: {
       when: 'The speaker says "look at this", "right here", "this button" and the thing is on the footage or a screen. Set x and y to the spot. 2-4 s.',
@@ -187,7 +224,7 @@ export const META = {
       pairs: ['kinetic-subtitle', 'spotlight (dim everything else)'],
       avoid: 'No real target (an arrow at empty space reads as noise), or more than one on screen.'
     },
-    examples: [{ name: 'Arrow from below', vars: { x: 960, y: 420, from: 'down', label: 'Look here' } }, { name: 'Ring', vars: { kind: 'ring', x: 960, y: 540, label: 'This one', from: 'down' } }]
+    examples: [{ name: 'Arrow from below', vars: { x: 1460, y: 420, from: 'down', label: 'Look here' } }, { name: 'Ring', vars: { kind: 'ring', x: 1460, y: 460, label: 'This one', from: 'down' } }]
   },
   'sticker': {
     title: 'Sticker', category: 'Overlays', t: 1.6, vars: { dur: 3, x: 960, y: 400 },
@@ -207,7 +244,7 @@ export const META = {
       when: 'Show proof or an example without leaving the speaker: a screenshot, a chart, a result. The speaker stays in the other part of the frame. 3-4 s with a readable hold.',
       cues: ['"here is the result"', '"look at the numbers"', '"for example"', '"this is what it looks like"'],
       pairs: ['kinetic-subtitle (keep captions in the part that stays free)', 'pointer'],
-      avoid: 'On a face: check with npm run check:face (the panel covers a whole edge strip). Videos in the panel are not supported, use an image.'
+      avoid: 'Setting a fixed height over the face (height 0 shortens the strip or moves it to the other edge to clear the head). Videos in the panel are not supported, use an image.'
     },
     examples: [{ name: 'Top, colour', vars: {} }, { name: 'Bottom, own colours', vars: { edge: 'bottom', title: 'Before and after', caption: 'Same video, new framing', from: '#30d158', to: '#0a3d1c' } }]
   },

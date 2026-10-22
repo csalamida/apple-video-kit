@@ -103,6 +103,9 @@ Editorial guide, not an automated parser. The full, editable version is the cue 
 | "incoming / notification / alert" | `notification-stack` | bouncy drop-in |
 | "text / SMS / reply" | `imessage-phone` (or `glass-card` with `aside`) | typing indicator then message |
 | "percent / seconds / money" | `metric-counter` (or `app-window` stats panel) | counter roll 1.4 s |
+| "went from X to Y / grew / month over month" | `chart` (two bars, or a line for a trend) | bars grow and count up, one bar in the accent |
+| "according to / a study found / someone posted" | `doc-highlight` (article or post; retype the real text, key words in *stars*) | highlighter sweep, slow push-in |
+| "here's the process / step by step" | `step-timeline` (set `marks` to when each step is said) | blue line runs to each step as it is named |
 | "before / after / it used to" | `before-after` | speaker PiP while it plays |
 | "the key is / remember this" | `quote` | camera punch-in; screen share: `cam` full |
 | thesis / punchline | `kinetic-subtitle` punch word | camera punch-in 1.2x + edge defocus |
@@ -112,6 +115,7 @@ Editorial guide, not an automated parser. The full, editable version is the cue 
 | "link in the description" | `link-chip` | none |
 | the hook, the one idea, a big number (cutout mode) | `title-behind` (z-index 30, under the cutout) | background crossfade, speaker aside for a card |
 | the video needs a place (office, studio) | none | cutout scene background from `npm run backdrop` |
+| last 5-20 s, "watch this next / subscribe" | `end-screen` (place the YouTube elements over its frames in YouTube Studio) | none |
 | sign-off, "see you next time" | `title-card` outro | screen share: `cam` full; talking head: full bleed + 1.2x |
 | screen share: zoom held > 2 s | none | `drift: true` |
 | screen share: dense screen, webcam in the way | none | `cam` hide, then pip |
@@ -124,7 +128,7 @@ Editorial guide, not an automated parser. The full, editable version is the cue 
 ```
 projects/screen-share/   index.html + share.js (zooms, cam, callouts, focus, redact, cuts) <- primary mode
 index.html               talking-head root; mounts templates, builds camera from camera.js
-compositions/tpl/        23 templates (variables = the API), incl. the transition library
+compositions/tpl/        27 templates (variables = the API), incl. the transition library
 components/
   tokens.css             ONLY place for colour, type, glass, corner values
   glass-components.js    __hfGlass: spring eases + stage engine + presets
@@ -143,7 +147,7 @@ bin/apple-video-kit.mjs  CLI: npx github:csalamida/apple-video-kit init <dir> | 
 scripts/                 auto-trim, cue-plan (+ cue-rules), check-face-clear (+ lib/load-runtime), check-privacy, build-library, library-meta, library/ (page sources), sync-share, demo-media, serve, face-track (+ detect-face.py)
 ```
 
-**Templates (`compositions/tpl/*.html`)** - cards and panels: `glass-card`, `app-window`, `contact-card`, `checklist`, `before-after`; overlays: `lower-third`, `notification-stack`, `spotlight`, `keys`, `link-chip`, `fast-forward`; text: `kinetic-subtitle`, `quote`, `metric-counter`, `chapter-pill`; titles: `title-card` (intro | outro); devices: `imessage-phone`; transitions: `transition` (`dip`, `flash`, `blur`, `glass-wipe`, `iris`, `light-sweep`, `chapter`; the cut sits at the midpoint, z-index 90+). Mount:
+**Templates (`compositions/tpl/*.html`)** - cards and panels: `glass-card`, `app-window`, `contact-card`, `checklist`, `before-after`; overlays: `lower-third`, `notification-stack`, `spotlight`, `keys`, `link-chip`, `fast-forward`; text: `kinetic-subtitle`, `quote`, `doc-highlight`, `chapter-pill`; data: `metric-counter`, `chart`; steps: `step-timeline`; titles: `title-card` (intro | outro), `end-screen`; devices: `imessage-phone`; transitions: `transition` (`dip`, `flash`, `blur`, `glass-wipe`, `iris`, `light-sweep`, `chapter`; the cut sits at the midpoint, z-index 90+). Mount:
 
 ```html
 <div id="card-1" class="clip subcomp-host" style="z-index: 40;"

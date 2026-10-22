@@ -236,6 +236,11 @@
       return { side: sd, left: left + ox, top: top + oy, width: w, height: height };
     }
     var r = rect(side, width);
+    if (blocks && side === 'center' && o.safe !== false && band.length <= 1 && !(r.left + r.width <= u.x0 - 1 || r.left >= u.x1 + 1)) {
+      // a centred card that would sit on the head moves to the roomier side (and narrows to fit) instead of covering it
+      var aL = (u.x0 - gap) - mL, aR = (W - mR) - (u.x1 + gap), best = aL >= aR ? 'left' : 'right', room = Math.max(aL, aR);
+      if (room >= minW) r = rect(best, Math.min(width, room));
+    }
     if (blocks && side !== 'center') {
       var avail = side === 'left' ? (u.x0 - gap) - mL : (W - mR) - (u.x1 + gap);
       if (avail < width) {
@@ -262,6 +267,27 @@
     var cover = band.length > 1 ? band : (u && blocks ? [u] : []);
     r.clear = cover.every(function (b) { return r.left + r.width <= b.x0 - 1 || r.left >= b.x1 + 1; });
     return r;
+  };
+
+  /**
+   * edgePanel({start, dur, edge, height, safe, minHeight}) -> {edge, height, top}
+   * A full-width strip on the top or bottom edge. height 0 = 42% of the frame. safe (default true): the strip stops
+   * `gap` px short of the head; when the chosen edge leaves less than minHeight, it flips to the other edge if that
+   * has more room. Used by media-panel and by scripts/check-face-clear.mjs, so the check measures what renders.
+   */
+  T.edgePanel = function (o) {
+    var gap = 24, minH = o.minHeight || 220, edge = o.edge === 'bottom' ? 'bottom' : 'top';
+    var h = o.height > 0 ? o.height : Math.round(H * 0.42);
+    if (o.safe !== false && !(o.height > 0)) {
+      var u = T.faceUnion(o.start || 0, o.dur || 0);
+      if (u) {
+        var room = { top: Math.max(0, Math.floor(u.y0 - gap)), bottom: Math.max(0, Math.floor(H - u.y1 - gap)) };
+        var other = edge === 'top' ? 'bottom' : 'top';
+        if (room[edge] < Math.min(h, minH) && room[other] > room[edge]) edge = other;
+        h = Math.min(h, room[edge]);
+      }
+    }
+    return { edge: edge, height: h, top: edge === 'top' ? 0 : H - h };
   };
 
   T.intersects = function (a, b) {

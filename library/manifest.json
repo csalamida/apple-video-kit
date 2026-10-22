@@ -611,6 +611,216 @@
    ]
   },
   {
+   "id": "chart",
+   "file": "compositions/tpl/chart.html",
+   "title": "Chart",
+   "category": "Data",
+   "t": 2.6,
+   "vars": {
+    "dur": 4.5
+   },
+   "desc": "Bar or line chart on glass that draws itself: bars grow (or the line draws through its points) while every value counts up. One point is highlighted in the accent.",
+   "use": {
+    "when": "A trend or a comparison is the point: growth over months, before vs after, us vs them. 3-6 points, hold 4-5 s.",
+    "cues": [
+     "\"grew from ... to ...\"",
+     "\"went from ... to ...\"",
+     "\"month over month\"",
+     "\"doubled / tripled\"",
+     "\"compared to last year\""
+    ],
+    "pairs": [
+     "metric-counter (the headline number after the chart)",
+     "kinetic-subtitle"
+    ],
+    "avoid": "One number (use metric-counter), more than 8 points, or exact tables (use an app-window table)."
+   },
+   "examples": [
+    {
+     "name": "Bars, growth",
+     "vars": {}
+    },
+    {
+     "name": "Line, revenue",
+     "vars": {
+      "kind": "line",
+      "side": "left",
+      "eyebrow": "Monthly revenue",
+      "title": "Steady *compounding*",
+      "prefix": "$",
+      "suffix": "K",
+      "data": [
+       {
+        "label": "Q1",
+        "value": 8
+       },
+       {
+        "label": "Q2",
+        "value": 11
+       },
+       {
+        "label": "Q3",
+        "value": 15
+       },
+       {
+        "label": "Q4",
+        "value": 24
+       }
+      ]
+     }
+    },
+    {
+     "name": "Before vs after",
+     "vars": {
+      "eyebrow": "Reply time",
+      "title": "From hours to *seconds*",
+      "suffix": " min",
+      "data": [
+       {
+        "label": "Before",
+        "value": 134
+       },
+       {
+        "label": "After",
+        "value": 0.6
+       }
+      ],
+      "decimals": 1,
+      "highlight": 1,
+      "width": 480
+     }
+    }
+   ],
+   "variables": [
+    {
+     "id": "at",
+     "type": "number",
+     "label": "Start (s, absolute)",
+     "default": 0
+    },
+    {
+     "id": "dur",
+     "type": "number",
+     "label": "Duration (s)",
+     "default": 4.5
+    },
+    {
+     "id": "safe",
+     "type": "boolean",
+     "label": "Keep clear of the face",
+     "default": true
+    },
+    {
+     "id": "side",
+     "type": "string",
+     "label": "Side (left | right | center)",
+     "default": "right"
+    },
+    {
+     "id": "top",
+     "type": "number",
+     "label": "Top (px)",
+     "default": 200
+    },
+    {
+     "id": "width",
+     "type": "number",
+     "label": "Width (px)",
+     "default": 620
+    },
+    {
+     "id": "height",
+     "type": "number",
+     "label": "Height (px)",
+     "default": 460
+    },
+    {
+     "id": "offsetX",
+     "type": "number",
+     "label": "Offset X",
+     "default": 0
+    },
+    {
+     "id": "offsetY",
+     "type": "number",
+     "label": "Offset Y",
+     "default": 0
+    },
+    {
+     "id": "scale",
+     "type": "number",
+     "label": "Text scale",
+     "default": 1
+    },
+    {
+     "id": "kind",
+     "type": "string",
+     "label": "Kind (bar | line)",
+     "default": "bar"
+    },
+    {
+     "id": "eyebrow",
+     "type": "string",
+     "label": "Eyebrow",
+     "default": "Booked calls"
+    },
+    {
+     "id": "title",
+     "type": "string",
+     "label": "Title - wrap accent words in *stars*",
+     "default": "Up *4x* in six months"
+    },
+    {
+     "id": "data",
+     "type": "string",
+     "label": "Data (JSON list of {label, value})",
+     "default": "[{\"label\":\"Jan\",\"value\":12},{\"label\":\"Feb\",\"value\":18},{\"label\":\"Mar\",\"value\":21},{\"label\":\"Apr\",\"value\":30},{\"label\":\"May\",\"value\":38},{\"label\":\"Jun\",\"value\":49}]"
+    },
+    {
+     "id": "highlight",
+     "type": "number",
+     "label": "Highlighted point (0-based, -1 = last)",
+     "default": -1
+    },
+    {
+     "id": "prefix",
+     "type": "string",
+     "label": "Value prefix",
+     "default": ""
+    },
+    {
+     "id": "suffix",
+     "type": "string",
+     "label": "Value suffix",
+     "default": ""
+    },
+    {
+     "id": "decimals",
+     "type": "number",
+     "label": "Decimals",
+     "default": 0
+    },
+    {
+     "id": "min",
+     "type": "number",
+     "label": "Axis minimum",
+     "default": 0
+    },
+    {
+     "id": "first",
+     "type": "number",
+     "label": "Data starts drawing (s after start)",
+     "default": 0.45
+    },
+    {
+     "id": "drawDur",
+     "type": "number",
+     "label": "Draw time (s)",
+     "default": 1.6
+    }
+   ]
+  },
+  {
    "id": "checklist",
    "file": "compositions/tpl/checklist.html",
    "title": "Checklist",
@@ -889,6 +1099,304 @@
      "type": "number",
      "label": "Tile stagger (s)",
      "default": 0.45
+    }
+   ]
+  },
+  {
+   "id": "doc-highlight",
+   "file": "compositions/tpl/doc-highlight.html",
+   "title": "Highlighted Source",
+   "category": "Text",
+   "t": 2.4,
+   "vars": {
+    "dur": 5
+   },
+   "desc": "An article on a light page, or a social post on glass, with the key words swept by a highlighter. The page drifts in slowly while it holds. Wrap the highlighted words in *stars*.",
+   "use": {
+    "when": "The speaker cites proof: a study, a news story, a customer post or a tweet. Show the source, highlight the one line that matters, hold 4-6 s.",
+    "cues": [
+     "\"according to\"",
+     "\"a study found\"",
+     "\"this article says\"",
+     "\"someone posted\"",
+     "\"look at this tweet\"",
+     "\"the headline\""
+    ],
+    "pairs": [
+     "quote (the takeaway in your own words afterwards)",
+     "metric-counter (the number from the source)"
+    ],
+    "avoid": "Real names, logos or screenshots you have no right to show (retype the text, use the kit's placeholder look), or more than one highlight sweep per sentence."
+   },
+   "examples": [
+    {
+     "name": "Article",
+     "vars": {}
+    },
+    {
+     "name": "Post",
+     "vars": {
+      "kind": "post",
+      "side": "left",
+      "body": "Speed to lead is the only metric I check every morning. *If you reply in minutes, you win the booking.*"
+     }
+    }
+   ],
+   "variables": [
+    {
+     "id": "at",
+     "type": "number",
+     "label": "Start (s, absolute)",
+     "default": 0
+    },
+    {
+     "id": "dur",
+     "type": "number",
+     "label": "Duration (s)",
+     "default": 5
+    },
+    {
+     "id": "safe",
+     "type": "boolean",
+     "label": "Keep clear of the face",
+     "default": true
+    },
+    {
+     "id": "side",
+     "type": "string",
+     "label": "Side (left | right | center)",
+     "default": "right"
+    },
+    {
+     "id": "top",
+     "type": "number",
+     "label": "Top (px)",
+     "default": 190
+    },
+    {
+     "id": "width",
+     "type": "number",
+     "label": "Width (px)",
+     "default": 680
+    },
+    {
+     "id": "height",
+     "type": "number",
+     "label": "Height (px, 0 = fit the text, up to 560)",
+     "default": 0
+    },
+    {
+     "id": "offsetX",
+     "type": "number",
+     "label": "Offset X",
+     "default": 0
+    },
+    {
+     "id": "offsetY",
+     "type": "number",
+     "label": "Offset Y",
+     "default": 0
+    },
+    {
+     "id": "scale",
+     "type": "number",
+     "label": "Text scale",
+     "default": 1
+    },
+    {
+     "id": "kind",
+     "type": "string",
+     "label": "Kind (article | post)",
+     "default": "article"
+    },
+    {
+     "id": "source",
+     "type": "string",
+     "label": "Article: source name",
+     "default": "Acme Journal"
+    },
+    {
+     "id": "date",
+     "type": "string",
+     "label": "Article: date",
+     "default": "March 14, 2026"
+    },
+    {
+     "id": "headline",
+     "type": "string",
+     "label": "Article: headline",
+     "default": "Most leads go cold before anyone replies"
+    },
+    {
+     "id": "body",
+     "type": "string",
+     "label": "Text - wrap the highlighted words in *stars*",
+     "default": "A review of 1,200 small businesses found the same pattern. *Leads contacted within five minutes were far more likely to book a call* than leads contacted an hour later, yet most teams replied the next day."
+    },
+    {
+     "id": "name",
+     "type": "string",
+     "label": "Post: name",
+     "default": "Jane Doe"
+    },
+    {
+     "id": "handle",
+     "type": "string",
+     "label": "Post: handle",
+     "default": "@janedoe"
+    },
+    {
+     "id": "initials",
+     "type": "string",
+     "label": "Post: initials",
+     "default": "JD"
+    },
+    {
+     "id": "verified",
+     "type": "boolean",
+     "label": "Post: verified seal",
+     "default": true
+    },
+    {
+     "id": "meta",
+     "type": "string",
+     "label": "Post: time line",
+     "default": "9:41 AM · Mar 14, 2026"
+    },
+    {
+     "id": "stats",
+     "type": "string",
+     "label": "Post: stats (JSON list of {icon, text})",
+     "default": "[{\"icon\":\"chat\",\"text\":\"214\"},{\"icon\":\"star\",\"text\":\"3.1K\"}]"
+    },
+    {
+     "id": "mark",
+     "type": "string",
+     "label": "Highlighter colour (empty = kit default)",
+     "default": ""
+    },
+    {
+     "id": "markAt",
+     "type": "number",
+     "label": "First highlight starts (s after start)",
+     "default": 1.1
+    },
+    {
+     "id": "markDur",
+     "type": "number",
+     "label": "Seconds per highlight sweep",
+     "default": 0.8
+    },
+    {
+     "id": "push",
+     "type": "number",
+     "label": "Slow push-in while it holds (0-0.08)",
+     "default": 0.03
+    }
+   ]
+  },
+  {
+   "id": "end-screen",
+   "file": "compositions/tpl/end-screen.html",
+   "title": "End Screen",
+   "category": "Titles",
+   "t": 2.6,
+   "vars": {
+    "dur": 12
+   },
+   "desc": "The last 5-20 seconds: the frame blurs and darkens, a title appears, and 16:9 frames plus a subscribe circle mark where you place YouTube's own end-screen elements in YouTube Studio.",
+   "use": {
+    "when": "The sign-off. Mount it for the final 5-20 s (YouTube only allows end screens there), then line up the video and subscribe elements in YouTube Studio over the frames.",
+    "cues": [
+     "\"watch this one next\"",
+     "\"see you in the next one\"",
+     "\"thanks for watching\"",
+     "\"subscribe\""
+    ],
+    "pairs": [
+     "title-card outro (an earlier, smaller \"up next\" card)",
+     "audio (let the music bed rise under it)"
+    ],
+    "avoid": "Anything important in the frames: YouTube draws its own elements on top. Vertical reels (no end screens there). It mounts above captions, the chapter pill and a raised camera window, so end those or let them sit blurred underneath."
+   },
+   "examples": [
+    {
+     "name": "Two videos",
+     "vars": {}
+    },
+    {
+     "name": "One video, thumbnail",
+     "vars": {
+      "layout": "one",
+      "slots": [
+       {
+        "label": "Watch this next",
+        "src": "assets/demo/dashboard.svg"
+       }
+      ]
+     }
+    }
+   ],
+   "variables": [
+    {
+     "id": "at",
+     "type": "number",
+     "label": "Start (s, absolute)",
+     "default": 0
+    },
+    {
+     "id": "dur",
+     "type": "number",
+     "label": "Duration (s, YouTube allows 5-20)",
+     "default": 12
+    },
+    {
+     "id": "layout",
+     "type": "string",
+     "label": "Layout (two | one)",
+     "default": "two"
+    },
+    {
+     "id": "eyebrow",
+     "type": "string",
+     "label": "Eyebrow",
+     "default": "Keep watching"
+    },
+    {
+     "id": "title",
+     "type": "string",
+     "label": "Title - wrap accent words in *stars*",
+     "default": "Your *next step*"
+    },
+    {
+     "id": "slots",
+     "type": "string",
+     "label": "Video slots (JSON list of {label, src})",
+     "default": "[{\"label\":\"Latest video\",\"src\":\"\"},{\"label\":\"Best for you\",\"src\":\"\"}]"
+    },
+    {
+     "id": "subscribe",
+     "type": "boolean",
+     "label": "Subscribe circle",
+     "default": true
+    },
+    {
+     "id": "subscribeLabel",
+     "type": "string",
+     "label": "Subscribe label",
+     "default": "Subscribe"
+    },
+    {
+     "id": "scrim",
+     "type": "number",
+     "label": "Background darkness (0-1)",
+     "default": 0.6
+    },
+    {
+     "id": "scale",
+     "type": "number",
+     "label": "Text scale",
+     "default": 1
     }
    ]
   },
@@ -1754,7 +2262,7 @@
      "kinetic-subtitle (keep captions in the part that stays free)",
      "pointer"
     ],
-    "avoid": "On a face: check with npm run check:face (the panel covers a whole edge strip). Videos in the panel are not supported, use an image."
+    "avoid": "Setting a fixed height over the face (height 0 shortens the strip or moves it to the other edge to clear the head). Videos in the panel are not supported, use an image."
    },
    "examples": [
     {
@@ -1794,8 +2302,14 @@
     {
      "id": "height",
      "type": "number",
-     "label": "Height (px, 0 = 42% of the frame)",
+     "label": "Height (px, 0 = 42% of the frame, shortened to clear the face)",
      "default": 0
+    },
+    {
+     "id": "safe",
+     "type": "boolean",
+     "label": "Keep clear of the face (shorten, or use the other edge)",
+     "default": true
     },
     {
      "id": "src",
@@ -2147,8 +2661,8 @@
    "t": 1.4,
    "vars": {
     "dur": 3.4,
-    "x": 960,
-    "y": 540
+    "x": 1460,
+    "y": 420
    },
    "desc": "An arrow or a ring that points at ONE exact spot on the frame, with an optional label. The arrow pushes toward the target; the ring pulses.",
    "use": {
@@ -2169,7 +2683,7 @@
     {
      "name": "Arrow from below",
      "vars": {
-      "x": 960,
+      "x": 1460,
       "y": 420,
       "from": "down",
       "label": "Look here"
@@ -2179,8 +2693,8 @@
      "name": "Ring",
      "vars": {
       "kind": "ring",
-      "x": 960,
-      "y": 540,
+      "x": 1460,
+      "y": 460,
       "label": "This one",
       "from": "down"
      }
@@ -2203,13 +2717,13 @@
      "id": "x",
      "type": "number",
      "label": "Target X (px on the frame)",
-     "default": 960
+     "default": 1460
     },
     {
      "id": "y",
      "type": "number",
      "label": "Target Y (px on the frame)",
-     "default": 540
+     "default": 420
     },
     {
      "id": "kind",
@@ -2553,6 +3067,142 @@
      "type": "boolean",
      "label": "Accent ring",
      "default": true
+    }
+   ]
+  },
+  {
+   "id": "step-timeline",
+   "file": "compositions/tpl/step-timeline.html",
+   "title": "Step Timeline",
+   "category": "Cards & Panels",
+   "t": 3.2,
+   "vars": {
+    "dur": 6
+   },
+   "desc": "A row of numbered steps under the speaker. A blue line runs from step to step and each one lights up when it is spoken. Set marks to the second each step is said.",
+   "use": {
+    "when": "The speaker walks through a process in order (3-5 steps) and the viewer should see where they are in it. Mount it for the whole walkthrough.",
+    "cues": [
+     "\"step one / two\"",
+     "\"first ... then ... finally\"",
+     "\"here's the process\"",
+     "\"the system has four parts\""
+    ],
+    "pairs": [
+     "chapter-pill (long videos: one pill, the timeline only during the walkthrough)",
+     "glass-card (detail on the current step)"
+    ],
+    "avoid": "More than 5 steps (labels get cramped), steps with long names (two words each), or a camera move to a corner PiP while it shows: the raised camera window covers the row."
+   },
+   "examples": [
+    {
+     "name": "Four steps",
+     "vars": {
+      "eyebrow": "The system"
+     }
+    },
+    {
+     "name": "Three, timed",
+     "vars": {
+      "steps": [
+       "Record",
+       "Edit",
+       "Publish"
+      ],
+      "marks": [
+       0.6,
+       2.2,
+       3.8
+      ],
+      "dur": 5,
+      "width": 960
+     }
+    }
+   ],
+   "variables": [
+    {
+     "id": "at",
+     "type": "number",
+     "label": "Start (s, absolute)",
+     "default": 0
+    },
+    {
+     "id": "dur",
+     "type": "number",
+     "label": "Duration (s)",
+     "default": 6
+    },
+    {
+     "id": "safe",
+     "type": "boolean",
+     "label": "Keep clear of the face",
+     "default": false
+    },
+    {
+     "id": "side",
+     "type": "string",
+     "label": "Side (left | right | center)",
+     "default": "center"
+    },
+    {
+     "id": "top",
+     "type": "number",
+     "label": "Top (px)",
+     "default": 760
+    },
+    {
+     "id": "width",
+     "type": "number",
+     "label": "Width (px)",
+     "default": 1180
+    },
+    {
+     "id": "offsetX",
+     "type": "number",
+     "label": "Offset X",
+     "default": 0
+    },
+    {
+     "id": "offsetY",
+     "type": "number",
+     "label": "Offset Y",
+     "default": 0
+    },
+    {
+     "id": "scale",
+     "type": "number",
+     "label": "Text scale",
+     "default": 1
+    },
+    {
+     "id": "eyebrow",
+     "type": "string",
+     "label": "Eyebrow (optional)",
+     "default": ""
+    },
+    {
+     "id": "steps",
+     "type": "string",
+     "label": "Steps (JSON list of strings or {title, sub})",
+     "default": "[{\"title\":\"Capture\",\"sub\":\"Form or ad\"},{\"title\":\"Reply\",\"sub\":\"Under 5 min\"},{\"title\":\"Qualify\",\"sub\":\"3 questions\"},{\"title\":\"Book\",\"sub\":\"On the calendar\"}]"
+    },
+    {
+     "id": "marks",
+     "type": "string",
+     "label": "When each step lights up (JSON list of s after start; empty = evenly)",
+     "default": "[]"
+    },
+    {
+     "id": "first",
+     "type": "number",
+     "label": "First step lights up (s after start, when marks is empty)",
+     "default": 0.9
+    },
+    {
+     "id": "stagger",
+     "type": "number",
+     "label": "Seconds between steps (when marks is empty)",
+     "default": 1.1
     }
    ]
   },

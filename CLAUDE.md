@@ -77,7 +77,7 @@ Mount a template with a host tag and per-instance values:
      data-variable-values='{"at":5.8,"dur":3.0,"titlePre":"Add someone","titleAccent":"manually","kind":"fields","items":[{"label":"Name","value":"John Smith"}]}'></div>
 ```
 
-- 23 templates (the four newest: `progress-bar`, `pointer`, `sticker`, `media-panel`). Cards and panels: `glass-card`, `app-window`, `contact-card`, `checklist`, `before-after`. Overlays: `lower-third`, `notification-stack`, `spotlight`, `keys`, `link-chip`, `fast-forward`. Text: `kinetic-subtitle`, `quote`, `metric-counter`, `chapter-pill`. Titles: `title-card` (intro | outro), `title-behind` (needs the speaker cutout). Devices: `imessage-phone`. Transitions: `transition` (`dip`, `flash`, `blur`, `glass-wipe`, `iris`, `light-sweep`, `chapter`; the cut sits at the midpoint).
+- 27 templates (the four newest: `chart`, `doc-highlight`, `step-timeline`, `end-screen`). Cards and panels: `glass-card`, `app-window`, `contact-card`, `checklist`, `before-after`, `step-timeline`, `media-panel`. Overlays: `lower-third`, `notification-stack`, `spotlight`, `keys`, `link-chip`, `fast-forward`, `progress-bar`, `pointer`, `sticker`. Text: `kinetic-subtitle`, `quote`, `doc-highlight` (article or post with a highlighter sweep), `chapter-pill`. Data: `metric-counter`, `chart` (bar | line). Titles: `title-card` (intro | outro), `title-behind` (needs the speaker cutout), `end-screen` (last 5-20 s, frames for YouTube's end-screen elements, z-index 78). Devices: `imessage-phone`. Transitions: `transition` (`dip`, `flash`, `blur`, `glass-wipe`, `iris`, `light-sweep`, `chapter`; the cut sits at the midpoint).
 - `at` / `dur` MUST equal the host's `data-start` / `data-duration` (templates cannot read their host).
 - Host ids must not equal an id inside the template (it would render into the host); use `<name>-host`.
 - z-index: title-behind 30 (under the cutout), cards 40, cutout 50, overlays 55-60, title cards 70, subtitles 75, transitions 90+.
@@ -165,7 +165,7 @@ index.html                talking-head demo (root composition)
 projects/screen-share/    screen-share demo: index.html + share.js
 projects/speaker-cutout/  speaker-cutout demo: index.html + cutout.js
 projects/short-form/      vertical reel demo: index.html (1080x1920)
-compositions/tpl/         the 23 templates
+compositions/tpl/         the 27 templates
 components/               tokens.css, glass CSS, glass-components.js (__hfGlass), screen-stage.js,
                           tpl-runtime.js (vars, place, face/PiP safety), tpl-parts.js (icons, panels), camera.js, cutout-stage.js
 scripts/                  auto-trim, cue-plan + cue-rules, cutout, backdrop, plate, prop, polish, grade, qa, checks, library generator, demo media, serve, face-track + detect-face.py
