@@ -23,6 +23,8 @@
     "render:long": "npm run -s media && node scripts/render-long.mjs .",
     "check:face": "node scripts/demo-media.mjs index.html && node scripts/check-face-clear.mjs",
     "face": "node scripts/face-track.mjs",
+    "sfx:earshot": "node scripts/earshot-sfx.mjs",
+    "listen": "node scripts/earshot-listen.mjs",
     "check:privacy": "node scripts/check-privacy.mjs",
     "check:templates": "node scripts/check-templates.mjs",
     "check:all": "npm run -s media && npm run -s check && npm run -s check:face && npm run -s share:check && npm run -s speaker:check && npm run -s short:check && npm run -s check:templates && npm run -s selftest && node scripts/test-polish.mjs && npm run -s check:privacy",

@@ -72,6 +72,25 @@ the render stays deterministic.
 - Always look at the before/after sheet it writes (`*.grade.jpg`). A white shirt on a pale wall limits what any grade can do.
 - Different skin tones sit on the same skin line; if a result looks off anyway, trust the eye, lower the strength, and report it.
 
+## 2b. Sound effects and listening (earshot)
+
+Effects come from the earshot bank (`earshot sfx list`, 252 sounds made in code: soft pops, taps, knocks, swipes, swishes,
+whooshes, shutters, dings, risers), not from code-synthesized one-offs (the older `npm run sfx` makes those; use it only when earshot is not installed). The agent cannot hear, so earshot is also
+its ears: every render is listened to before a person sees it.
+
+- **Install once:** `uv tool install --python 3.12 <earshot clone>` (CPU-only torch). The bank needs no models; listening
+  downloads them on first use.
+- **Cue file** (`inputs/<name>.sfx.json`): `[{ "t", "id", "dur", "apex", "peak", "note" }]`. One effect per graphic event,
+  not per word. Pops and taps where something lands (`peak` about -26), swipes when a card or window moves, a short whoosh
+  where the picture changes, its loudest moment (`t + apex`) just AFTER the cut. Taps lead the picture slightly.
+- **Render the track:** `npm run sfx:earshot -- inputs/<name>.sfx.json --dur <video seconds>`, then mix it under the voice
+  (`amix ... normalize=0`, then loudness to -14 LUFS).
+- **Listen:** `npm run listen -- renders/<file>.mp4` writes `qa/<file>/earshot.timeline.txt` (what is heard when, sync to
+  cuts), `earshot.critique.txt` (scorecard with timestamped fixes) and `earshot.sheet.png` (frames, events, loudness). Read
+  all three; fix what they flag before anyone sees the video.
+- **Style (owner's taste, 2026-11-08):** quiet. Reference hooks keep effects about 24 dB under the voice with no loud
+  swooshes. If an effect is noticed before the picture, it is too loud.
+
 ## 3. Frame-by-frame QA on the ENCODED file
 
 The preview lies in small ways (fonts, seeking, codec). The acceptance artifact is the rendered MP4.
@@ -105,6 +124,7 @@ feedback cue into the chat to say exactly which frames to fix.
 2. `polish` the transcript; `plan` a draft edit from it.
 3. Build the composition (`share.js`, `cutout.js` or `camera.js` plus host tags); matte only what needs it.
 4. `grade` the speaker (and cutout) with the skin guard; look at the sheet.
-5. `check:all`, snapshots of every cue, then `render`.
+5. `check:all`, snapshots of every cue, then `render`. Effects: `npm run sfx:earshot` from a cue file (preferred over the synthesized `npm run sfx`), mixed under the voice.
+   Listen with `npm run listen` before anyone sees it.
 6. `qa` the render, review in the viewer, fix, repeat; the person signs off.
 7. Nothing that shows the speaker or contains their voice goes in git: it all lives in `inputs/`, `renders/` and `qa/`.
